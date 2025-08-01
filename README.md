@@ -58,5 +58,27 @@ bazar-map-web/
   • *helpers* — чистые функции
   • *utils*   — функции, затрагивающие внешнюю среду.
 * **Redux slice** лежит в соответствующем **module**, а `store/` лишь собирает их.
-* **Middleware**: используем файл `middleware.ts` (или `middleware.js`) в корне репозитория. Старый `_middleware.js` работал только в Pages Router и не поддерживается в App Router. Для выборочного применения защищённых роутов указываем `export const config = { matcher: ["/dashboard/:path*"] }`.
+* **Middleware**: в App Router используется файл `middleware.ts` (или `middleware.js`) **в корне проекта**. Старый `_middleware.js` из Pages Router можно удалить. В `middleware` мы описываем «защищённые» роуты через `matcher` и переадресуем неавторизованных пользователей.
+
+  Пример минимальной защиты личного кабинета:
+
+  ```ts
+  // middleware.ts
+  import { NextResponse } from 'next/server';
+  import type { NextRequest } from 'next/server';
+
+  export const config = {
+    matcher: ['/dashboard/:path*', '/profile/:path*'], // защищённые маршруты
+  };
+
+  export function middleware(request: NextRequest) {
+    const isLoggedIn = request.cookies.get('session-token');
+    if (!isLoggedIn) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+    return NextResponse.next();
+  }
+  ```
+
+  Здесь мы проверяем наличие cookie `session-token`. Если токена нет — отправляем пользователя на `/login`, иначе пропускаем запрос дальше. `matcher` принимает glob‑паттерны; можно добавить или убрать пути по мере роста проекта.ts`(или`middleware.js`) в корне репозитория. Старый `\_middleware.js`работал только в Pages Router и не поддерживается в App Router. Для выборочного применения защищённых роутов указываем`export const config = { matcher: \["/dashboard/\:path\*"] }\`.
 * **Секреты** (ключи, токены) не кладём в Git — храним в `.env.local` и добавляем в `.gitignore`.
