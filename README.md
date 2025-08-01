@@ -58,6 +58,5 @@ bazar-map-web/
   • *helpers* — чистые функции
   • *utils*   — функции, затрагивающие внешнюю среду.
 * **Redux slice** лежит в соответствующем **module**, а `store/` лишь собирает их.
-* **Секреты** (ключи, токены) не кладём в Git — храним в `.env.local` и добавляем в `.gitignore`.
-
-
+* **Middleware**: используем файл `middleware.ts` (или `middleware.js`) в корне репозитория. Старый `_middleware.js` работал только в Pages Router и не поддерживается в App Router. Для выборочного применения защищённых роутов указываем `export const config = { matcher: ["/dashboard/:path*"] }`.
+* **Секреты** (ключи, токены) не кладём в Git — храним в `.env.local` и добавляем в `.gitignore`.
