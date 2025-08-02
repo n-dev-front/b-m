@@ -30,3 +30,13 @@ $input-border: rgba(255, 255, 255, 0.15);
   padding: 0 18px;
   font-size: 1.125rem;
 }
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.error {
+  color: #ff6969;
+  font-size: 0.75rem;
+}
