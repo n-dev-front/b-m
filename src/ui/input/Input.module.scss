@@ -1,0 +1,32 @@
+$input-bg: rgba(255, 255, 255, 0.08);
+$input-border: rgba(255, 255, 255, 0.15);
+
+.root {
+  background-color: $input-bg;
+  border: 1px solid $input-border;
+  border-radius: 6px;
+  color: inherit;
+  outline: none;
+  transition: border-color 120ms ease;
+  width: auto;
+
+  &:focus {
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+}
+
+.sm {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+.normal {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 1rem;
+}
+.large {
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 1.125rem;
+}
