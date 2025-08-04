@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from 'next/font/google';
+import { ToastContainer } from 'react-toastify';
 
+import ProtectedRoute from '@/components/ProtectedRoute';
 import { Providers } from '@/provider';
 import './globals.scss';
 
@@ -25,7 +27,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        <Providers>{children}</Providers>
+        <Providers>
+          <ProtectedRoute>{children}</ProtectedRoute>
+          <ToastContainer />
+        </Providers>
       </body>
     </html>
   );

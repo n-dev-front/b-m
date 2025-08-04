@@ -1,8 +1,15 @@
 'use client';
 import { Provider } from 'react-redux';
+import { PersistGate } from 'redux-persist/integration/react';
 
-import { store } from '@/store/store';
+import { persistor, store } from '@/store/store';
 
 export const Providers = ({ children }) => {
-  return <Provider store={store}>{children}</Provider>;
+  return (
+    <Provider store={store}>
+      <PersistGate loading={<h1>Loading...</h1>} persistor={persistor}>
+        {children}
+      </PersistGate>
+    </Provider>
+  );
 };

@@ -1,8 +1,8 @@
+// @/provider/FormProvider.jsx
+
 'use client';
+import { FormProvider } from 'react-hook-form';
 
-import { FormProvider, useForm } from 'react-hook-form';
-
-export default function RHFProvider({ children, defaultValues = {} }) {
-  const methods = useForm({ mode: 'onTouched', defaultValues });
+export default function RHFProvider({ children, ...methods }) {
   return <FormProvider {...methods}>{children}</FormProvider>;
 }
