@@ -1,11 +1,11 @@
-import AuthForm from '@/components/AuthForm';
+import LoginForm from '@/components/auth/LoginForm';
 
-import ClientLayout from '../client-layout/layout';
+import styles from './login.module.scss';
 
 export default function LoginPage() {
   return (
-    <ClientLayout>
-      <AuthForm defaultMode="login" />
-    </ClientLayout>
+    <div className={`${styles.container} login-page`}>
+      <LoginForm />
+    </div>
   );
 }

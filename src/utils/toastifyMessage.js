@@ -1,15 +1,26 @@
-import { toast } from 'react-toastify';
+import { toast } from 'react-hot-toast';
 
 export const toastifyMessage = ({
   message = '',
   status = 'info', // 'success' | 'error' | 'info' | 'warning'
   duration = 3000,
 }) => {
-  toast[status](message, {
+  const toastOptions = {
+    duration: duration,
     position: 'top-right',
-    autoClose: duration,
-    pauseOnHover: true,
-    draggable: true,
-    theme: 'light',
-  });
+  };
+
+  switch (status) {
+    case 'success':
+      toast.success(message, toastOptions);
+      break;
+    case 'error':
+      toast.error(message, toastOptions);
+      break;
+    case 'warning':
+      toast(message, { ...toastOptions, icon: '⚠️' });
+      break;
+    default:
+      toast(message, toastOptions);
+  }
 };

@@ -1,11 +1,11 @@
-import AuthForm from '@/components/AuthForm';
+import RegisterForm from '@/components/auth/RegisterForm';
 
-import ClientLayout from '../client-layout/layout';
+import styles from './register.module.scss';
 
 export default function RegisterPage() {
   return (
-    <ClientLayout>
-      <AuthForm defaultMode="register" />
-    </ClientLayout>
+    <div className={`${styles.container} register-page`}>
+      <RegisterForm />
+    </div>
   );
 }

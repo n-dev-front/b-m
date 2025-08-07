@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { toast } from 'react-toastify';
+import { toast } from 'react-hot-toast';
 
 export const axiosInstance = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
@@ -21,7 +21,7 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(err);
     }
     if ([401, 403].includes(response.status)) {
-      toast.warn('Сессия истекла');
+      toast('Сессия истекла', { icon: '⚠️' });
       localStorage.removeItem('token');
       if (typeof window !== 'undefined') window.location.href = '/login'; // useRouter здесь нельзя
     } else {

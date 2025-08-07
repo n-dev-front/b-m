@@ -1,42 +1,110 @@
-$input-bg: rgba(255, 255, 255, 0.08);
-$input-border: rgba(255, 255, 255, 0.15);
-
-.root {
-  background-color: $input-bg;
-  border: 1px solid $input-border;
-  border-radius: 6px;
-  color: inherit;
-  outline: none;
-  transition: border-color 120ms ease;
-  width: auto;
-
-  &:focus {
-    border-color: rgba(255, 255, 255, 0.35);
-  }
-}
-
-.sm {
-  min-height: 30px;
-  padding: 0 10px;
-  font-size: 0.85rem;
-}
-.normal {
-  min-height: 38px;
-  padding: 0 14px;
-  font-size: 1rem;
-}
-.large {
-  min-height: 46px;
-  padding: 0 18px;
-  font-size: 1.125rem;
-}
-
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  width: 100%;
 }
+
+.input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #e1e5e9;
+  border-radius: 12px;
+  font-size: 16px;
+  font-family: 'Segoe UI', 'Arial', 'sans-serif';
+  background: #ffffff;
+  transition: all 0.3s ease;
+  outline: none;
+
+  &:focus {
+    border-color: #8306f7;
+    box-shadow: 0 0 0 3px rgba(131, 6, 247, 0.1);
+  }
+
+  &::placeholder {
+    color: #9ca3af;
+  }
+
+  @media (max-width: 768px) {
+    font-size: 16px;
+    padding: 14px 16px;
+  }
+}
+
 .error {
-  color: #ff6969;
-  font-size: 0.75rem;
+  color: #ef4444;
+  font-size: 14px;
+  margin-top: 4px;
+  font-family: 'Segoe UI', 'Arial', 'sans-serif';
+}
+
+// Стили для PhoneInput
+.phoneContainer {
+  width: 100% !important;
+
+  .react-tel-input {
+    width: 100% !important;
+  }
+}
+
+.phoneInput {
+  width: 100% !important;
+  padding: 12px 16px 12px 50px !important;
+  border: 2px solid #e1e5e9 !important;
+  border-radius: 12px !important;
+  font-size: 16px !important;
+  font-family: 'Segoe UI', 'Arial', 'sans-serif' !important;
+  background: #ffffff !important;
+  transition: all 0.3s ease !important;
+  outline: none !important;
+  height: auto !important;
+
+  &:focus {
+    border-color: #8306f7 !important;
+    box-shadow: 0 0 0 3px rgba(131, 6, 247, 0.1) !important;
+  }
+
+  @media (max-width: 768px) {
+    font-size: 16px !important;
+    padding: 14px 16px 14px 45px !important;
+    height: 48px !important;
+  }
+}
+
+.phoneButton {
+  background: #f3f4f6 !important;
+  border: 2px solid #e1e5e9 !important;
+  border-radius: 12px 0 0 12px !important;
+  border-right: none !important;
+  width: 45px !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #374151 !important;
+  transition: all 0.3s ease !important;
+
+  &:hover {
+    background: #e5e7eb !important;
+  }
+
+  @media (max-width: 768px) {
+    width: 40px !important;
+    font-size: 11px !important;
+  }
+}
+
+.phoneDropdown {
+  border: 2px solid #e1e5e9 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+  background: #ffffff !important;
+  font-family: 'Segoe UI', 'Arial', 'sans-serif' !important;
+  max-height: 200px !important;
+  overflow-y: auto !important;
+
+  @media (max-width: 768px) {
+    max-height: 150px !important;
+  }
 }

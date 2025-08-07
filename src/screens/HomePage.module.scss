@@ -1,0 +1,122 @@
+.container {
+  min-height: 100vh;
+  padding: 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+.content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.title {
+  font-size: 48px;
+  font-weight: 700;
+  color: #1f2937;
+  text-align: center;
+  margin-bottom: 16px;
+  font-family: 'Segoe UI', 'Arial', 'sans-serif';
+
+  @media (max-width: 768px) {
+    font-size: 32px;
+  }
+}
+
+.subtitle {
+  font-size: 20px;
+  color: #6b7280;
+  text-align: center;
+  margin-bottom: 48px;
+  font-family: 'Segoe UI', 'Arial', 'sans-serif';
+
+  @media (max-width: 768px) {
+    font-size: 16px;
+    margin-bottom: 32px;
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  margin-bottom: 48px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+  }
+
+  h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 12px;
+    font-family: 'Segoe UI', 'Arial', 'sans-serif';
+  }
+
+  p {
+    color: #6b7280;
+    line-height: 1.6;
+    font-family: 'Segoe UI', 'Arial', 'sans-serif';
+  }
+}
+
+.mapPlaceholder {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  padding: 40px;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+
+  h3 {
+    font-size: 24px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 12px;
+    font-family: 'Segoe UI', 'Arial', 'sans-serif';
+  }
+
+  p {
+    color: #6b7280;
+    font-size: 16px;
+    font-family: 'Segoe UI', 'Arial', 'sans-serif';
+  }
+}
+
+// Скелетоны
+.titleSkeleton {
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+
+.cardSkeleton {
+  margin-bottom: 24px;
+  border-radius: 16px;
+
+  @media (max-width: 768px) {
+    margin-bottom: 16px;
+  }
+}
+
+.mapSkeleton {
+  border-radius: 16px;
+}

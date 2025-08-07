@@ -1,0 +1,11 @@
+.container {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  position: relative;
+}
+
+// Скрытие header и footer через глобальные стили
+.container :global(header),
+.container :global(footer) {
+  display: none !important;
+}

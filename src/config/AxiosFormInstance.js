@@ -1,10 +1,9 @@
 import axios from 'axios';
 import router from 'next/router';
-import { toast } from 'react-toastify';
+import { toast } from 'react-hot-toast';
 
 const axiosInstance = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
-  withCredentials: true,
   headers: {
     'Content-Type': 'multipart/form-data',
   },
@@ -28,7 +27,7 @@ axiosInstance.interceptors.response.use(
     const { status, data } = response;
 
     if (status === 401 || status === 403) {
-      toast.warn('Сессия истекла. Войдите снова');
+      toast('Сессия истекла. Войдите снова', { icon: '⚠️' });
       localStorage.removeItem('accessToken');
       router.push('/login');
     } else {

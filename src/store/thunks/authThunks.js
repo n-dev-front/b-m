@@ -9,7 +9,7 @@ export const registerThunk = createAsyncThunk(
       const { data } = await axiosInstance.post('/register', body);
 
       return {
-        token: data?.user?.token || null,
+        token: data?.token || null,
         user: data?.user || null,
       };
     } catch (err) {
@@ -23,7 +23,7 @@ export const loginThunk = createAsyncThunk('auth/login', async (body, { rejectWi
     const { data } = await axiosInstance.post('/login', body);
 
     return {
-      token: data?.user?.token || null,
+      token: data?.token || null,
       user: data?.user || null,
     };
   } catch (err) {

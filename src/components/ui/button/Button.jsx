@@ -4,17 +4,18 @@ import styles from './Button.module.scss';
 
 export default function Button({
   children,
-  size = 'normal',
-  as = 'button',
   className = '',
-  ...rest
+  variant = 'primary', // primary, secondary, danger, success
+  size = 'medium', // small, medium, large
+  ...props
 }) {
-  const Component = as;
-  const sizeClass = styles[size] || styles.normal;
+  const buttonClasses = [styles.button, styles[variant], styles[size], className]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <Component className={`${styles.root} ${sizeClass} ${className}`} {...rest}>
+    <button className={buttonClasses} {...props}>
       {children}
-    </Component>
+    </button>
   );
 }
