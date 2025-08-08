@@ -9,7 +9,7 @@ import { AUTH_ROUTES, PUBLIC_ROUTES } from '@/constants/routes';
 import Loader from '../ui/spinner/Loader';
 
 export default function ProtectedRoute({ children }) {
-  const { token, isAuth, isLoading } = useSelector(state => state.auth);
+  const { token, isAuth, isLoading, role } = useSelector(state => state.auth);
   const pathname = usePathname();
   const router = useRouter();
 
