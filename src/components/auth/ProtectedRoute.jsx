@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { AUTH_ROUTES, PUBLIC_ROUTES } from '@/constants/routes';
@@ -9,27 +9,38 @@ import { AUTH_ROUTES, PUBLIC_ROUTES } from '@/constants/routes';
 import Loader from '../ui/spinner/Loader';
 
 export default function ProtectedRoute({ children }) {
-  const { token, isAuth, isLoading, role } = useSelector(state => state.auth);
   const pathname = usePathname();
   const router = useRouter();
 
+  const { token, isAuth, isLoading } = useSelector(state => state.auth);
+
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    if (isLoading) return;
+    // Если Redux уже загрузился, снимаем лоадер
+    if (!isLoading) {
+      setLoading(false);
+    }
+  }, [isLoading]);
 
-    const isPublic = PUBLIC_ROUTES.includes(pathname);
-    const isAuthPage = AUTH_ROUTES.includes(pathname);
+  useEffect(() => {
+    if (loading) return;
 
-    // Проверяем и token, и isAuth
-    const isAuthenticated = token && isAuth;
+    const isPublic = PUBLIC_ROUTES.some(route => pathname.startsWith(route));
+    const isAuthPage = AUTH_ROUTES.some(route => pathname.startsWith(route));
+
+    const isAuthenticated = Boolean(token && isAuth);
 
     if (!isAuthenticated && !isPublic) {
       router.replace('/login');
     } else if (isAuthenticated && isAuthPage) {
       router.replace('/');
     }
-  }, [isLoading, pathname, router, token, isAuth]);
+  }, [loading, token, isAuth, pathname, router]);
 
-  if (isLoading) return <Loader />;
+  if (loading) {
+    return <Loader />;
+  }
 
   return children;
 }

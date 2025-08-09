@@ -1,20 +1,21 @@
 .sidebarBox {
-  position: fixed; // 👈 БЫЛО relative — теперь fixed, чтобы он был поверх overlay
-  top: 76px;
+  position: fixed; // 👈 фиксируем
+  top: var(--header-h, 76px); // динамический отступ от хедера
   left: 0;
   width: 310px;
+  height: calc(100vh - var(--header-h, 76px)); // фиксированная высота
   background: #fff;
   box-shadow: 4px 0 24px 0 rgba(154, 16, 240, 0.1);
-  padding: 24px 24px 16px 24px;
-  z-index: 1001; // 👈 выше, чем overlay
+  z-index: 1001;
   display: block;
   opacity: 0;
-  transform: translateX(-24px);
+  transform: translate3d(-16px, 0, 0);
   transition:
-    opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow-y: auto; // ✅ Добавлен скролл
-  max-height: calc(100vh - 76px);
+    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+  overflow-y: auto; // ✅ скроллим только внутри
+  overscroll-behavior: contain;
 
   @media (max-width: 1023px) {
     display: none;
@@ -23,7 +24,11 @@
 
 .sidebarBoxVisible {
   opacity: 1;
-  transform: none;
+  transform: translate3d(0, 0, 0);
+}
+
+.navigation {
+  padding: 24px 24px 16px 24px;
 }
 
 .categoryItem {
@@ -59,16 +64,35 @@
 
 .overlay {
   position: fixed;
-  top: 76px;
+  top: var(--header-h, 76px);
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.15);
-  backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(0px);
   z-index: 1000;
-  transition: background 0.2s;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.36s ease,
+    backdrop-filter 0.36s ease;
 
   @media (max-width: 1023px) {
     display: none;
+  }
+}
+
+.overlayVisible {
+  opacity: 1;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebarBox,
+  .overlay {
+    transition: none !important;
   }
 }

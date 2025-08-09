@@ -90,8 +90,13 @@ const registerSlice = createSlice({
       })
       .addCase(loginThunk.fulfilled, (state, { payload }) => {
         console.log('Login fulfilled:', payload);
-        state.role = payload.role;
-        st;
+        const { userId, token, role } = payload;
+        localStorage.setItem('token', token);
+        state.role = role;
+        state.isLoading = false;
+        state.isAuth = true;
+        state.userId = userId;
+        state.token = token;
       })
       .addCase(loginThunk.rejected, (state, { payload }) => {
         state.isLoading = false;

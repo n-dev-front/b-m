@@ -24,7 +24,7 @@ export default function RHFInput({ name, ...props }) {
         <input
           {...register(name)}
           {...props}
-          className={styles.input}
+          className={styles.field}
           placeholder="+996 XXX XXX XXX"
           onFocus={e => {
             if (!e.target.value) {
@@ -49,7 +49,7 @@ export default function RHFInput({ name, ...props }) {
   // Для остальных полей используем обычный input
   return (
     <div className={styles.wrapper}>
-      <input {...register(name)} {...props} className={styles.input} />
+      <input {...register(name)} {...props} className={styles.field} />
       {errors[name] && <span className={styles.error}>{errors[name]?.message}</span>}
     </div>
   );

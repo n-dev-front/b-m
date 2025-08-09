@@ -1,10 +1,13 @@
 'use client';
+
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { FaBars, FaSearch, FaTimes } from 'react-icons/fa';
+import { useState, useEffect, useRef } from 'react';
+import { FaBars, FaTimes, FaSearch } from 'react-icons/fa';
 import { IoPersonOutline } from 'react-icons/io5';
 import { MdAssignment } from 'react-icons/md';
 import { useSelector } from 'react-redux';
+
+import { IconLink } from '@/components/ui';
 
 import Sidebar from '../sidebar/SideBar';
 
@@ -13,51 +16,51 @@ import styles from './Header.module.scss';
 const Header = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const headerRef = useRef(null);
+
   const { isAuth, user } = useSelector(state => state.auth);
 
-  // Отладочная информация
+  // Единый эффект: синхронизируем высоту хедера и управляем закрытием сайдбара
   useEffect(() => {
-    console.log('Header Debug:', { isAuth, user });
-  }, [isAuth, user]);
-
-  // Объединенный useEffect для обработки resize и кликов вне sidebar
-  useEffect(() => {
-    // Обработчик изменения размера окна
-    const handleResize = () => {
-      if (window.innerWidth <= 1023 && sidebarOpen) {
-        setSidebarOpen(false);
+    const updateHeaderHeight = () => {
+      if (headerRef.current) {
+        const h = headerRef.current.offsetHeight;
+        document.documentElement.style.setProperty('--header-h', `${h}px`);
       }
     };
 
-    // Обработчик клика вне sidebar
-    const handleClickOutside = event => {
+    const onResize = () => {
+      updateHeaderHeight();
+      if (window.innerWidth <= 1023) setSidebarOpen(false);
+    };
+
+    const handleClickOutside = e => {
       if (
         sidebarOpen &&
-        !event.target.closest(`.${styles.burger}`) &&
-        !event.target.closest('[data-sidebar]')
+        !e.target.closest(`.${styles.burger}`) &&
+        !e.target.closest('[data-sidebar]')
       ) {
         setSidebarOpen(false);
       }
     };
 
-    // Обработчик клавиши Escape
     const handleEscape = e => {
-      if (e.key === 'Escape' && sidebarOpen) {
-        setSidebarOpen(false);
-      }
+      if (e.key === 'Escape') setSidebarOpen(false);
     };
 
-    // Добавляем слушатели событий
-    window.addEventListener('resize', handleResize);
+    // первичный запуск
+    updateHeaderHeight();
 
+    // слушатели
+    window.addEventListener('resize', onResize);
     if (sidebarOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('keydown', handleEscape);
     }
 
-    // Очистка слушателей событий
+    // cleanup
     return () => {
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', onResize);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
@@ -65,22 +68,25 @@ const Header = () => {
 
   return (
     <>
-      <header className={styles.header}>
+      <header ref={headerRef} className={styles.header}>
         <div className={styles.container}>
           <div className={styles.topRow}>
+            {/* Логотип и бургер */}
             <div className={styles.left}>
               <Link href="/" className={styles.logo}>
                 Bazar Map
               </Link>
+
               <button
                 className={styles.burger}
                 onClick={() => setSidebarOpen(prev => !prev)}
-                aria-label="Бургер"
+                aria-label="Меню"
               >
                 {sidebarOpen ? <FaTimes /> : <FaBars />}
               </button>
             </div>
 
+            {/* Поиск */}
             <div className={styles.center}>
               <div className={styles.searchContainer}>
                 <input
@@ -96,29 +102,29 @@ const Header = () => {
               </div>
             </div>
 
+            {/* Профиль и заявки */}
             <div className={styles.right}>
-              {isAuth ? (
-                <Link href="/profile" className={styles.iconLink}>
-                  <IoPersonOutline size={20} />
-                  <span>{user?.name || 'Профиль'}</span>
-                </Link>
-              ) : (
-                <Link href="/login" className={styles.iconLink}>
-                  <IoPersonOutline size={20} />
-                  <span>Войти</span>
-                </Link>
-              )}
+              <IconLink
+                href={isAuth ? '/profile' : '/login'}
+                icon={<IoPersonOutline size={20} />}
+                label={isAuth ? user?.name || 'Профиль' : 'Войти'}
+                className={styles.iconLink}
+              />
+
               <span className={styles.desktopOnly}>
-                <Link href="/applications" className={styles.iconLink}>
-                  <MdAssignment size={20} />
-                  <span>Заявки</span>
-                </Link>
+                <IconLink
+                  href="/applications"
+                  icon={<MdAssignment size={20} />}
+                  label="Заявки"
+                  className={styles.iconLink}
+                />
               </span>
             </div>
           </div>
         </div>
       </header>
 
+      {/* Сайдбар */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
     </>
   );

@@ -9,7 +9,7 @@ export const Providers = ({ children }) => {
   return (
     <Provider store={store}>
       <PersistGate loading={<Loader />} persistor={persistor}>
-        {children}
+        <div style={{ width: '100%', maxWidth: '87.5rem', margin: '0 auto' }}>{children}</div>
       </PersistGate>
     </Provider>
   );

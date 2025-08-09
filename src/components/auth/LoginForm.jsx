@@ -44,12 +44,14 @@ export default function LoginForm() {
         phone: data.phone.replace(/\s/g, ''),
       };
 
-      await dispatch(loginThunk(cleanedData)).unwrap();
-      toast.success('Успешный вход!');
-      router.push('/');
+      await dispatch(loginThunk(cleanedData))
+        .unwrap()
+        .then(() => {
+          toast.success('Успешный вход!');
+          router.push('/');
+        });
     } catch (error) {
       toast.error(error.message || 'Ошибка входа');
-      // Предотвращаем обновление страницы при ошибке
       event?.preventDefault();
     } finally {
       setIsLoading(false);

@@ -6,9 +6,13 @@ import { forwardRef } from 'react';
 import styles from './Input.module.scss';
 
 const Input = forwardRef(({ size = 'normal', className = '', ...rest }, ref) => {
-  const sizeClass = styles[size] || styles.normal;
+  const sizeClass = size === 'sm' ? styles.sm : size === 'large' ? styles.large : '';
 
-  return <input ref={ref} className={`${styles.root} ${sizeClass} ${className}`} {...rest} />;
+  return (
+    <div className={styles.wrapper}>
+      <input ref={ref} className={`${styles.field} ${sizeClass} ${className}`} {...rest} />
+    </div>
+  );
 });
 
 Input.displayName = 'Input';

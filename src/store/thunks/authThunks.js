@@ -21,13 +21,7 @@ export const registerThunk = createAsyncThunk(
 export const loginThunk = createAsyncThunk('auth/login', async (body, { rejectWithValue }) => {
   try {
     const { data } = await axiosInstance.post('/login', body);
-    console.log(data);
-    // return {
-    //   token,
-    //   userId,
-    //   message,
-    //   role,
-    // };
+    return data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Ошибка входа');
   }

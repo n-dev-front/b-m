@@ -1,36 +1,58 @@
+@use '../styles/variables' as v;
+
 * {
   box-sizing: border-box;
   padding: 0;
   margin: 0;
 }
 
+:root {
+  /* оставляет место под скроллбар и убирает рывок при его появлении/исчезновении */
+  scrollbar-gutter: stable;
+  color-scheme: light;
+  --brand-gradient: linear-gradient(
+    97.26deg,
+    #ed3cca 0.49%,
+    #df34d2 14.88%,
+    #d02bd9 29.27%,
+    #bf22e1 43.14%,
+    #ae1ae8 57.02%,
+    #9a10f0 70.89%,
+    #8306f7 84.76%,
+    #7c1af8 99.15%
+  );
+}
+
 html,
 body {
-  max-width: 100vw;
-  overflow-x: hidden;
+  background: #fff;
+  color: #111;
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(to bottom, transparent, rgb(var(--background-end-rgb)))
-    rgb(var(--background-start-rgb));
+/* Явно задаём цвета для полей */
+input,
+textarea {
+  color: #111;
+  background: #fff;
+}
+::placeholder {
+  color: #9ca3af; /* серый плейсхолдер */
+  opacity: 1;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
+/* Если у тебя ОС в тёмной теме, не форсим dark для сайта */
 @media (prefers-color-scheme: dark) {
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
 }
 
-// Скрытие header и footer на страницах авторизации
-.login-page header,
-.register-page header,
-.login-page footer,
-.register-page footer {
-  display: none !important;
+/* App shell helpers */
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.main {
+  flex: 1 0 auto;
 }

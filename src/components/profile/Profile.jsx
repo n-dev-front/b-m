@@ -11,9 +11,9 @@ import { logout } from '@/store/registerSlice/registerSlice';
 import styles from './Profile.module.scss';
 
 export default function Profile() {
+  const { user, isAuth, isLoading, token } = useSelector(state => state.auth);
   const dispatch = useDispatch();
   const router = useRouter();
-  const { user, isAuth, isLoading, token } = useSelector(state => state.auth);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -23,10 +23,10 @@ export default function Profile() {
 
   useEffect(() => {
     // Проверяем аутентификацию только после загрузки состояния
-    if (!isLoading && (!isAuth || !user)) {
+    if (!isLoading && (!isAuth || !token)) {
       router.push('/login');
     }
-  }, [isAuth, user, isLoading, router, token]);
+  }, [isAuth, isLoading, router, token]);
 
   // Показываем загрузку пока состояние инициализируется
   if (isLoading) {
@@ -42,7 +42,7 @@ export default function Profile() {
   }
 
   // Не рендерим ничего если пользователь не авторизован
-  if (!isAuth || !user) {
+  if (!isAuth || !token) {
     return null;
   }
 
@@ -51,18 +51,12 @@ export default function Profile() {
       <div className={styles.content}>
         <div className={styles.profileCard}>
           <div className={styles.avatar}>
-            <div className={styles.avatarPlaceholder}>
-              {user.name
-                ? user.name.charAt(0).toUpperCase()
-                : user.phone
-                  ? user.phone.charAt(0)
-                  : 'U'}
-            </div>
+            <div className={styles.avatarPlaceholder}>hello</div>
           </div>
 
           <div className={styles.userInfo}>
-            <h1 className={styles.name}>{user.name || 'Пользователь'}</h1>
-            <p className={styles.phone}>{user.phone || 'Номер не указан'}</p>
+            <h1 className={styles.name}>{'Пользователь'}</h1>
+            <p className={styles.phone}>{'Номер не указан'}</p>
           </div>
 
           <div className={styles.actions}>
