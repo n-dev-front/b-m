@@ -7,8 +7,6 @@ import { IoPersonOutline } from 'react-icons/io5';
 import { MdAssignment } from 'react-icons/md';
 import { useSelector } from 'react-redux';
 
-import { IconLink } from '@/components/ui';
-
 import Sidebar from '../sidebar/SideBar';
 
 import styles from './Header.module.scss';
@@ -104,20 +102,16 @@ const Header = () => {
 
             {/* Профиль и заявки */}
             <div className={styles.right}>
-              <IconLink
-                href={isAuth ? '/profile' : '/login'}
-                icon={<IoPersonOutline size={20} />}
-                label={isAuth ? user?.name || 'Профиль' : 'Войти'}
-                className={styles.iconLink}
-              />
+              <Link href={isAuth ? '/profile' : '/login'} className={styles.iconLink}>
+                <IoPersonOutline size={20} />
+                <span>{isAuth ? user?.name || 'Профиль' : 'Войти'}</span>
+              </Link>
 
               <span className={styles.desktopOnly}>
-                <IconLink
-                  href="/applications"
-                  icon={<MdAssignment size={20} />}
-                  label="Заявки"
-                  className={styles.iconLink}
-                />
+                <Link href="/applications" className={styles.iconLink}>
+                  <MdAssignment size={20} />
+                  <span>Заявки</span>
+                </Link>
               </span>
             </div>
           </div>

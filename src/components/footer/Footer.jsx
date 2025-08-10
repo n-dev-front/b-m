@@ -4,8 +4,6 @@ import { FaMap } from 'react-icons/fa';
 import { IoHeartOutline, IoHomeOutline, IoPersonOutline } from 'react-icons/io5';
 import { MdAssignment } from 'react-icons/md';
 
-import { IconLink } from '@/components/ui';
-
 import styles from './Footer.module.scss';
 
 const Footer = () => {
@@ -13,40 +11,30 @@ const Footer = () => {
     <footer className={styles.footer}>
       <div className={styles.container}>
         <nav className={styles.navigation}>
-          <IconLink
-            href="/"
-            icon={<IoHomeOutline size={22} />}
-            label="Главная"
-            className={styles.navItem}
-          />
+          <Link href="/" className={styles.navItem}>
+            <IoHomeOutline size={22} />
+            <span>Главная</span>
+          </Link>
 
-          <IconLink
-            href="/categories"
-            icon={<FaMap size={22} />}
-            label="Категории"
-            className={styles.navItem}
-          />
+          <Link href="/categories" className={styles.navItem}>
+            <FaMap size={22} />
+            <span>Категории</span>
+          </Link>
 
-          <IconLink
-            href="/favorites"
-            icon={<IoHeartOutline size={22} />}
-            label="Избранное"
-            className={styles.navItem}
-          />
+          <Link href="/favorites" className={styles.navItem}>
+            <IoHeartOutline size={22} />
+            <span>Избранное</span>
+          </Link>
 
-          <IconLink
-            href="/applications"
-            icon={<MdAssignment size={22} />}
-            label="Заявки"
-            className={styles.navItem}
-          />
+          <Link href="/applications" className={styles.navItem}>
+            <MdAssignment size={22} />
+            <span>Заявки</span>
+          </Link>
 
-          <IconLink
-            href="/profile"
-            icon={<IoPersonOutline size={22} />}
-            label="Профиль"
-            className={styles.navItem}
-          />
+          <Link href="/profile" className={styles.navItem}>
+            <IoPersonOutline size={22} />
+            <span>Профиль</span>
+          </Link>
         </nav>
       </div>
     </footer>
