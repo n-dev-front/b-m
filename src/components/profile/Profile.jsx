@@ -1,85 +1,220 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
-import { useDispatch, useSelector } from 'react-redux';
+import {
+  IoCallOutline,
+  IoBagHandleOutline,
+  IoHeartOutline,
+  IoSettingsOutline,
+  IoHelpCircleOutline,
+  IoChevronForward,
+  IoClose,
+} from 'react-icons/io5';
+import { MdEdit } from 'react-icons/md';
 
-import Button from '@/components/ui/button/Button';
-import { logout } from '@/store/registerSlice/registerSlice';
+import { MOCK_BUYER } from '@/utils/buyer.mock';
 
 import styles from './Profile.module.scss';
 
 export default function Profile() {
-  const { user, isAuth, isLoading, token } = useSelector(state => state.auth);
-  const dispatch = useDispatch();
   const router = useRouter();
+  const user = MOCK_BUYER;
+
+  const initials =
+    (user.name || 'U')
+      .split(' ')
+      .map(w => w[0]?.toUpperCase())
+      .slice(0, 2)
+      .join('') || 'U';
+
+  const [avatarSrc, setAvatarSrc] = useState(user.photo || '');
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const fileInputRef = useRef(null);
+  const objectUrlRef = useRef(null);
+
+  // уборка objectURL при размонтировании или смене
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  const openGalleryPicker = () => fileInputRef.current?.click();
+
+  const onPickNewPhoto = e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Выберите изображение');
+      return;
+    }
+    // освобождаем предыдущий objectURL
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+
+    const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
+    setAvatarSrc(url);
+    toast.success('Фото обновлено (локально)');
+  };
 
   const handleLogout = () => {
-    dispatch(logout());
-    toast.success('Вы успешно вышли из аккаунта');
+    toast.success('Вышли из аккаунта (макет)');
     router.push('/login');
   };
 
-  useEffect(() => {
-    // Проверяем аутентификацию только после загрузки состояния
-    if (!isLoading && (!isAuth || !token)) {
-      router.push('/login');
-    }
-  }, [isAuth, isLoading, router, token]);
-
-  // Показываем загрузку пока состояние инициализируется
-  if (isLoading) {
-    return (
-      <div className={styles.container}>
-        <div className={styles.content}>
-          <div className={styles.profileCard}>
-            <div className={styles.loading}>Загрузка...</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Не рендерим ничего если пользователь не авторизован
-  if (!isAuth || !token) {
-    return null;
-  }
-
   return (
-    <div className={styles.container}>
-      <div className={styles.content}>
-        <div className={styles.profileCard}>
-          <div className={styles.avatar}>
-            <div className={styles.avatarPlaceholder}>hello</div>
-          </div>
-
-          <div className={styles.userInfo}>
-            <h1 className={styles.name}>{'Пользователь'}</h1>
-            <p className={styles.phone}>{'Номер не указан'}</p>
-          </div>
-
-          <div className={styles.actions}>
-            <Button
-              onClick={handleLogout}
-              variant="danger"
-              size="large"
-              className={styles.logoutButton}
+    <section className={styles.page}>
+      {/* карточка пользователя */}
+      <div className={styles.card}>
+        <div className={styles.header}>
+          {/* Аватар + кнопка-карандаш */}
+          <button
+            type="button"
+            className={styles.avatarWrap}
+            onClick={() => setLightboxOpen(true)}
+            aria-label="Открыть фото профиля"
+          >
+            {avatarSrc ? (
+              <Image
+                className={styles.avatar}
+                src={avatarSrc}
+                alt={user.name || 'Профиль'}
+                width={80}
+                height={80}
+                priority
+              />
+            ) : (
+              <div className={styles.avatarFallback}>{initials}</div>
+            )}
+            <button
+              type="button"
+              className={styles.editBadge}
+              title="Сменить фото"
+              onClick={e => {
+                e.stopPropagation(); // не открывать лайтбокс
+                openGalleryPicker();
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openGalleryPicker();
+                }
+              }}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Выйти из аккаунта
-            </Button>
+              <MdEdit size={16} />
+            </button>
+          </button>
+
+          <div className={styles.meta}>
+            <div className={styles.name}>{user.name}</div>
+            <div className={styles.sub}>
+              <IoCallOutline size={16} />
+              <span>{user.phone}</span>
+            </div>
           </div>
+
+          {/* редактирование профиля (навигация) */}
+          <Link href="/settings" className={styles.editBtn}>
+            Редактировать
+          </Link>
         </div>
       </div>
-    </div>
+
+      {/* разделы */}
+      <nav className={styles.list}>
+        <Link href="/orders" className={styles.item}>
+          <div className={styles.icon}>
+            <IoBagHandleOutline size={20} />
+          </div>
+          <span>Мои заказы</span>
+          <IoChevronForward className={styles.chev} size={18} />
+        </Link>
+
+        <Link href="/favorites" className={styles.item}>
+          <div className={styles.icon}>
+            <IoHeartOutline size={20} />
+          </div>
+          <span>Избранное</span>
+          <IoChevronForward className={styles.chev} size={18} />
+        </Link>
+
+        <Link href="/settings" className={styles.item}>
+          <div className={styles.icon}>
+            <IoSettingsOutline size={20} />
+          </div>
+          <span>Настройки</span>
+          <IoChevronForward className={styles.chev} size={18} />
+        </Link>
+
+        <Link href="/help" className={styles.item}>
+          <div className={styles.icon}>
+            <IoHelpCircleOutline size={20} />
+          </div>
+          <span>Поддержка</span>
+          <IoChevronForward className={styles.chev} size={18} />
+        </Link>
+      </nav>
+
+      <button className={styles.logout} onClick={handleLogout}>
+        Выйти
+      </button>
+
+      {/* скрытый инпут для выбора фото */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={onPickNewPhoto}
+      />
+
+      {/* лайтбокс (просмотр фото) */}
+      {lightboxOpen && (
+        <div
+          className={styles.lightbox}
+          role="button"
+          aria-label="Закрыть просмотр фото"
+          onClick={() => setLightboxOpen(false)}
+          onKeyDown={e => {
+            if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+              setLightboxOpen(false);
+            }
+          }}
+          tabIndex={0}
+        >
+          <Image
+            className={styles.lightboxImg}
+            src={avatarSrc || ''}
+            alt="Фото профиля"
+            width={400}
+            height={400}
+            onClick={e => e.stopPropagation()}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+              }
+            }}
+            tabIndex={0}
+          />
+          <button
+            className={styles.lightboxClose}
+            type="button"
+            aria-label="Закрыть"
+            onClick={() => setLightboxOpen(false)}
+          >
+            <IoClose size={22} />
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

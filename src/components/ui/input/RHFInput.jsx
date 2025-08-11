@@ -6,7 +6,6 @@ import styles from './Input.module.scss';
 
 export default function RHFInput({ name, ...props }) {
   const context = useFormContext();
-
   if (!context) {
     console.error(`RHFInput with name "${name}" must be used within a FormProvider.`);
     return null;
@@ -17,40 +16,41 @@ export default function RHFInput({ name, ...props }) {
     formState: { errors },
   } = context;
 
-  // Для phone поля добавляем автозаполнение +996 и ограничение на цифры
+  const hasError = !!errors[name];
+
+  // Спец-логика для телефона остаётся
   if (name === 'phone') {
     return (
       <div className={styles.wrapper}>
         <input
           {...register(name)}
           {...props}
-          className={styles.field}
+          className={`${styles.field} ${hasError ? styles.fieldError : ''}`}
           placeholder="+996 XXX XXX XXX"
           onFocus={e => {
-            if (!e.target.value) {
-              e.target.value = '+996 ';
-            }
+            if (!e.target.value) e.target.value = '+996 ';
           }}
           onInput={e => {
-            // Разрешаем только цифры после +996
             let value = e.target.value;
             if (value.startsWith('+996')) {
-              const afterPrefix = value.substring(4);
-              const numbersOnly = afterPrefix.replace(/[^0-9]/g, '');
-              e.target.value = '+996' + (numbersOnly ? ' ' + numbersOnly : '');
+              const after = value.substring(4).replace(/[^0-9]/g, '');
+              e.target.value = '+996' + (after ? ' ' + after : '');
             }
           }}
         />
-        {errors[name] && <span className={styles.error}>{errors[name]?.message}</span>}
+        {hasError && <span className={styles.error}>{errors[name]?.message}</span>}
       </div>
     );
   }
 
-  // Для остальных полей используем обычный input
   return (
     <div className={styles.wrapper}>
-      <input {...register(name)} {...props} className={styles.field} />
-      {errors[name] && <span className={styles.error}>{errors[name]?.message}</span>}
+      <input
+        {...register(name)}
+        {...props}
+        className={`${styles.field} ${hasError ? styles.fieldError : ''}`}
+      />
+      {hasError && <span className={styles.error}>{errors[name]?.message}</span>}
     </div>
   );
 }
