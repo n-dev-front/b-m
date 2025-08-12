@@ -1,5 +1,5 @@
-import ClientOnlyHome from '@/screens/HomePage';
+import { HomePages } from '@/screens/HomePage';
 
 export default function Home() {
-  return <ClientOnlyHome />;
+  return <HomePages />;
 }

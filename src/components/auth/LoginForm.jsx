@@ -1,21 +1,21 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
+import Button from '@/components/ui/button/Button';
+import RHFInput from '@/components/ui/input/RHFInput';
+import { ButtonSpinner } from '@/components/ui/spinner/ButtonSpinner';
+import RHFProvider from '@/provider/FormProvider';
+import { loginSchema } from '@/schemas/loginSchema';
+import { loginThunk } from '@/store/thunks/authThunks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import { useDispatch } from 'react-redux';
-
-import Button from '@/components/ui/button/Button';
-import RHFInput from '@/components/ui/input/RHFInput';
-import Loader from '@/components/ui/spinner/Loader';
-import RHFProvider from '@/provider/FormProvider';
-import { loginSchema } from '@/schemas/loginSchema';
-import { loginThunk } from '@/store/thunks/authThunks';
 
 import styles from './LoginForm.module.scss';
 
@@ -91,7 +91,7 @@ export default function LoginForm() {
             >
               {isLoading ? (
                 <>
-                  <Loader size="small" color="white" />
+                  <ButtonSpinner />
                   Вход...
                 </>
               ) : (

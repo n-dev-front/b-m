@@ -1,18 +1,19 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
-import { toast } from 'react-hot-toast';
-import Skeleton from 'react-loading-skeleton';
 import { z } from 'zod';
-import 'react-loading-skeleton/dist/skeleton.css';
 
 import Button from '@/components/ui/button/Button';
 import RHFInput from '@/components/ui/input/RHFInput';
 import { MOCK_BUYER } from '@/utils/buyer.mock';
+import { zodResolver } from '@hookform/resolvers/zod';
+import Image from 'next/image';
+import Link from 'next/link';
+import { FormProvider, useForm } from 'react-hook-form';
+import { toast } from 'react-hot-toast';
+import Skeleton from 'react-loading-skeleton';
+
+import 'react-loading-skeleton/dist/skeleton.css';
 
 import styles from './EditProfile.module.scss';
 
@@ -51,7 +52,7 @@ export default function EditProfile() {
 
   // имитация загрузки (скелетоны)
   useEffect(() => {
-    const t = setTimeout(() => setShowSkeleton(false), 500);
+    const t = setTimeout(() => setShowSkeleton(false), 100);
     return () => clearTimeout(t);
   }, []);
 
@@ -62,7 +63,6 @@ export default function EditProfile() {
     };
   }, [avatarPreview]);
 
-  // нормализатор для сравнения/валидации номера
   const normalize = (v = '') => v.replace(/\s+/g, '');
 
   // флаги для кнопки Send
@@ -83,7 +83,7 @@ export default function EditProfile() {
   // таймер повторной отправки
   useEffect(() => {
     if (!secondsLeft) return;
-    const t = setInterval(() => setSecondsLeft(s => (s > 0 ? s - 1 : 0)), 1000);
+    const t = setInterval(() => setSecondsLeft(s => (s > 0 ? s - 1 : 0)), 100);
     return () => clearInterval(t);
   }, [secondsLeft]);
 

@@ -1,32 +1,22 @@
 'use client';
+import { RingLoader } from 'react-spinners';
 
-import Skeleton from 'react-loading-skeleton';
-
-import 'react-loading-skeleton/dist/skeleton.css';
-import styles from './Loader.module.scss';
-
-export default function Loader({ size = 'medium', color = 'primary', type = 'spinner' }) {
-  if (type === 'skeleton') {
-    return <Skeleton className={styles.skeleton} />;
-  }
-
-  if (type === 'overlay') {
-    return (
-      <div className={styles.overlay}>
-        <div className={`${styles.spinner} ${styles[size]} ${styles[color]}`}>
-          <div className={styles.bounce1}></div>
-          <div className={styles.bounce2}></div>
-          <div className={styles.bounce3}></div>
-        </div>
-      </div>
-    );
-  }
-
+export function Loader() {
   return (
-    <div className={`${styles.spinner} ${styles[size]} ${styles[color]}`}>
-      <div className={styles.bounce1}></div>
-      <div className={styles.bounce2}></div>
-      <div className={styles.bounce3}></div>
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        display: 'grid',
+        placeItems: 'center',
+        background: 'rgba(0,0,0,0.35)',
+        backdropFilter: 'blur(4px)',
+        WebkitBackdropFilter: 'blur(4px)',
+        zIndex: 9999,
+      }}
+    >
+      <RingLoader color="#d400ff" size={100} speedMultiplier={1.2} loading />
+      <div style={{ marginTop: 1, color: '#fff', fontWeight: 700 }}>Загрузка…</div>
     </div>
   );
 }

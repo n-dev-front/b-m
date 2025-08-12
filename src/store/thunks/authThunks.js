@@ -1,6 +1,5 @@
-import { createAsyncThunk } from '@reduxjs/toolkit';
-
 import { axiosInstance } from '@/config/AxiosInstance';
+import { createAsyncThunk } from '@reduxjs/toolkit';
 
 export const registerThunk = createAsyncThunk(
   'auth/register',

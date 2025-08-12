@@ -1,9 +1,8 @@
-import { Inter } from 'next/font/google';
-import { Toaster } from 'react-hot-toast';
-
 import Footer from '@/components/footer/Footer';
 import Headers from '@/components/header/Headers';
 import { Providers } from '@/provider';
+import { Inter } from 'next/font/google';
+import { Toaster } from 'react-hot-toast';
 
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import './globals.scss';

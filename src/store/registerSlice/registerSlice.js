@@ -1,40 +1,5 @@
-import { createSlice } from '@reduxjs/toolkit';
-
 import { loginThunk, registerThunk } from '@/store/thunks/authThunks';
-
-// const getInitialState = () => {
-//   if (typeof window !== 'undefined') {
-//     const token = localStorage.getItem('token');
-//     const user = localStorage.getItem('user');
-
-//     console.log('Initializing auth state from localStorage:', { token, user });
-
-//     if (token && user) {
-//       try {
-//         const parsedUser = JSON.parse(user);
-//         console.log('Successfully parsed user data:', parsedUser);
-//         return {
-//           user: parsedUser,
-//           isAuth: true,
-//           error: null,
-//           token: token,
-//           isLoading: false,
-//         };
-//       } catch (error) {
-//         console.error('Error parsing user data from localStorage:', error);
-//       }
-//     }
-//   }
-
-//   console.log('No auth data found in localStorage, using default state');
-//   return {
-//     user: null,
-//     isAuth: false,
-//     error: null,
-//     token: null,
-//     isLoading: false,
-//   };
-// };
+import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
   user: null,

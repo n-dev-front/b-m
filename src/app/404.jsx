@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import React, { useCallback, useMemo, useState } from 'react';
 
 import { THEMES, RU_TEXTS, KY_TEXTS, LANGS, SUGGESTED_QUERIES } from '@/constants/notFound';
+import Link from 'next/link';
 
 import styles from './404.module.scss';
 

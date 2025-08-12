@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { categories } from '@/utils/fakeData';
+import Link from 'next/link';
 
 import styles from './SideBar.module.scss';
 

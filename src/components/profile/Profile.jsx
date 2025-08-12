@@ -1,9 +1,12 @@
 'use client';
 
+import { useRef, useState, useEffect } from 'react';
+
+import { PersistLoader } from '@/components/ui/spinner/PersistLoader';
+import { MOCK_BUYER } from '@/utils/buyer.mock';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import {
   IoCallOutline,
@@ -16,13 +19,14 @@ import {
 } from 'react-icons/io5';
 import { MdEdit } from 'react-icons/md';
 
-import { MOCK_BUYER } from '@/utils/buyer.mock';
-
 import styles from './Profile.module.scss';
 
 export default function Profile() {
   const router = useRouter();
   const user = MOCK_BUYER;
+
+  // ✅ Добавляем состояние загрузки для профиля
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
 
   const initials =
     (user.name || 'U')
@@ -36,7 +40,6 @@ export default function Profile() {
   const fileInputRef = useRef(null);
   const objectUrlRef = useRef(null);
 
-  // уборка objectURL при размонтировании или смене
   useEffect(() => {
     return () => {
       if (objectUrlRef.current) {
@@ -46,19 +49,25 @@ export default function Profile() {
     };
   }, []);
 
+  // ✅ Имитируем загрузку данных профиля
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsProfileLoading(false);
+    }, 800); // Показываем лоадер 800ms при загрузке профиля
+
+    return () => clearTimeout(timer);
+  }, []);
+
   const openGalleryPicker = () => fileInputRef.current?.click();
 
   const onPickNewPhoto = e => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (!file.type.startsWith('image/')) {
       toast.error('Выберите изображение');
       return;
     }
-    // освобождаем предыдущий objectURL
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-
     const url = URL.createObjectURL(file);
     objectUrlRef.current = url;
     setAvatarSrc(url);
@@ -70,17 +79,29 @@ export default function Profile() {
     router.push('/login');
   };
 
+  // ✅ Показываем PersistLoader при загрузке профиля
+  if (isProfileLoading) {
+    return <PersistLoader />;
+  }
+
   return (
     <section className={styles.page}>
       {/* карточка пользователя */}
       <div className={styles.card}>
         <div className={styles.header}>
-          {/* Аватар + кнопка-карандаш */}
-          <button
-            type="button"
+          {/* Аватар (div как кнопка) + кнопка-карандаш */}
+          <div
             className={styles.avatarWrap}
-            onClick={() => setLightboxOpen(true)}
+            role="button"
+            tabIndex={0}
             aria-label="Открыть фото профиля"
+            onClick={() => setLightboxOpen(true)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setLightboxOpen(true);
+              }
+            }}
           >
             {avatarSrc ? (
               <Image
@@ -94,6 +115,7 @@ export default function Profile() {
             ) : (
               <div className={styles.avatarFallback}>{initials}</div>
             )}
+
             <button
               type="button"
               className={styles.editBadge}
@@ -112,7 +134,7 @@ export default function Profile() {
             >
               <MdEdit size={16} />
             </button>
-          </button>
+          </div>
 
           <div className={styles.meta}>
             <div className={styles.name}>{user.name}</div>
@@ -122,7 +144,6 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* редактирование профиля (навигация) */}
           <Link href="/settings" className={styles.editBtn}>
             Редактировать
           </Link>
@@ -177,7 +198,7 @@ export default function Profile() {
         onChange={onPickNewPhoto}
       />
 
-      {/* лайтбокс (просмотр фото) */}
+      {/* лайтбокс */}
       {lightboxOpen && (
         <div
           className={styles.lightbox}
@@ -198,11 +219,6 @@ export default function Profile() {
             width={400}
             height={400}
             onClick={e => e.stopPropagation()}
-            onKeyDown={e => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-              }
-            }}
             tabIndex={0}
           />
           <button

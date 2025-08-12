@@ -3,7 +3,7 @@ import { fakeProducts } from '@/utils/fakeProducts';
 
 import styles from './HomePage.module.scss';
 
-const HomePage = () => {
+export const HomePages = () => {
   return (
     <div className={styles.grid}>
       {fakeProducts.map((product, idx) => (
@@ -12,5 +12,3 @@ const HomePage = () => {
     </div>
   );
 };
-
-export default HomePage;

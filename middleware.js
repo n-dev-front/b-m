@@ -20,9 +20,8 @@
 // };
 
 // middleware.js
-import { NextResponse } from 'next/server';
-
 import { AUTH_ROUTES, PUBLIC_ROUTES } from '@/constants/routes';
+import { NextResponse } from 'next/server';
 
 export function middleware(req) {
   const token = req.cookies.get('token')?.value;

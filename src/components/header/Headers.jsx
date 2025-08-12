@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
+
+import Link from 'next/link';
 import { FaBars, FaTimes, FaSearch } from 'react-icons/fa';
 import { IoPersonOutline } from 'react-icons/io5';
 import { MdAssignment } from 'react-icons/md';

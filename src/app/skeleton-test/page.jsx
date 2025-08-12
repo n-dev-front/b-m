@@ -1,7 +1,5 @@
 import React from 'react';
 
-const page = () => {
-  return <div>page</div>;
+export const SkeletonPage = () => {
+  return <div>SkeletonPage</div>;
 };
-
-export default page;
