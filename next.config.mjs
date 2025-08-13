@@ -7,6 +7,11 @@ const nextConfig = {
       { protocol: 'https', hostname: 'bazarmap.s3.eu-central-1.amazonaws.com' },
       { protocol: 'https', hostname: 'picsum.photos' },
       { protocol: 'https', hostname: 'i.pinimg.com' },
+      { protocol: 'https', hostname: 'www.instagram.com' },
+      { protocol: 'https', hostname: 'instagram.com' },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'media.sssinstagram.com' },
+      { protocol: 'https', hostname: '*.fbcdn.net' },
     ],
   },
 };

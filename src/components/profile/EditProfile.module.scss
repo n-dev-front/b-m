@@ -6,6 +6,20 @@
     radial-gradient(1200px 600px at 110% 10%, rgba(237, 60, 202, 0.06), transparent 60%), #f6f7fb;
   display: grid;
   place-items: start center;
+
+  @media (max-width: 1023px) {
+    padding-bottom: 140px;
+  }
+
+  @media (max-width: 768px) {
+    padding: 16px;
+    padding-bottom: 140px;
+  }
+
+  @media (max-width: 480px) {
+    padding: 12px;
+    padding-bottom: 140px;
+  }
 }
 
 .card {

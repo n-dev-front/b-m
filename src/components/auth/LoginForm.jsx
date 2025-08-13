@@ -29,9 +29,9 @@ export default function LoginForm() {
     resolver: zodResolver(loginSchema),
   });
 
-  // Имитация загрузки скелетона
+  // Имитация загрузки скелетона (уменьшаем время)
   useEffect(() => {
-    const timer = setTimeout(() => setShowSkeleton(false), 1000);
+    const timer = setTimeout(() => setShowSkeleton(false), 200); // Уменьшили с 1000ms до 200ms
     return () => clearTimeout(timer);
   }, []);
 
@@ -48,7 +48,7 @@ export default function LoginForm() {
         .unwrap()
         .then(() => {
           toast.success('Успешный вход!');
-          router.push('/');
+          router.replace('/');
         });
     } catch (error) {
       toast.error(error.message || 'Ошибка входа');

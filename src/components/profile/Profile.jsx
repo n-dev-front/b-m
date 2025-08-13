@@ -2,7 +2,6 @@
 
 import { useRef, useState, useEffect } from 'react';
 
-import { PersistLoader } from '@/components/ui/spinner/PersistLoader';
 import { MOCK_BUYER } from '@/utils/buyer.mock';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -18,6 +17,8 @@ import {
   IoClose,
 } from 'react-icons/io5';
 import { MdEdit } from 'react-icons/md';
+
+import { Loader } from '../ui';
 
 import styles from './Profile.module.scss';
 
@@ -40,22 +41,20 @@ export default function Profile() {
   const fileInputRef = useRef(null);
   const objectUrlRef = useRef(null);
 
+  // Единый useEffect для загрузки и cleanup
   useEffect(() => {
+    // Имитируем загрузку данных профиля (уменьшаем время)
+    const timer = setTimeout(() => {
+      setIsProfileLoading(false);
+    }, 10); // Уменьшили с 800ms до 300ms
+
     return () => {
+      clearTimeout(timer);
       if (objectUrlRef.current) {
         URL.revokeObjectURL(objectUrlRef.current);
         objectUrlRef.current = null;
       }
     };
-  }, []);
-
-  // ✅ Имитируем загрузку данных профиля
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsProfileLoading(false);
-    }, 800); // Показываем лоадер 800ms при загрузке профиля
-
-    return () => clearTimeout(timer);
   }, []);
 
   const openGalleryPicker = () => fileInputRef.current?.click();
@@ -76,12 +75,12 @@ export default function Profile() {
 
   const handleLogout = () => {
     toast.success('Вышли из аккаунта (макет)');
-    router.push('/login');
+    router.replace('/login');
   };
 
   // ✅ Показываем PersistLoader при загрузке профиля
   if (isProfileLoading) {
-    return <PersistLoader />;
+    return <Loader />;
   }
 
   return (
@@ -176,7 +175,7 @@ export default function Profile() {
           <IoChevronForward className={styles.chev} size={18} />
         </Link>
 
-        <Link href="/help" className={styles.item}>
+        <Link href="/support" className={styles.item}>
           <div className={styles.icon}>
             <IoHelpCircleOutline size={20} />
           </div>

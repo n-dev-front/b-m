@@ -29,9 +29,9 @@ export default function RegisterForm() {
     resolver: zodResolver(registerSchema),
   });
 
-  // Имитация загрузки скелетона
+  // Имитация загрузки скелетона (уменьшаем время)
   useEffect(() => {
-    const timer = setTimeout(() => setShowSkeleton(false), 1000);
+    const timer = setTimeout(() => setShowSkeleton(false), 200); // Уменьшили с 1000ms до 200ms
     return () => clearTimeout(timer);
   }, []);
 
@@ -46,7 +46,7 @@ export default function RegisterForm() {
 
       await dispatch(registerThunk(cleanedData)).unwrap();
       toast.success('Регистрация успешна!');
-      router.push('/');
+      router.replace('/');
     } catch (error) {
       toast.error(error.message || 'Ошибка регистрации');
       // Предотвращаем обновление страницы при ошибке

@@ -6,6 +6,7 @@ export default function RegisterPage() {
   return (
     <div className={`${styles.container} register-page`}>
       <RegisterForm />
+      здесь вы можете зарегистрироваться
     </div>
   );
 }

@@ -350,9 +350,9 @@
   }
 
   @media (max-width: 480px) {
-    min-width: 36px;
-    height: 36px;
-    padding: 6px;
+    min-width: 32px;
+    height: 32px;
+    padding: 4px;
     border-radius: 8px;
   }
 }
@@ -364,11 +364,11 @@
   }
 }
 
-/* Мобильный вид как у Footer: только поиск и иконка профиля */
+/* Мобильный вид: поиск, избранное и профиль */
 @media (max-width: 1023px) {
   .topRow {
     display: grid;
-    grid-template-columns: 1fr auto; /* поиск | профиль */
+    grid-template-columns: 1fr auto; /* поиск | правый блок */
     align-items: center;
     gap: 10px;
   }
@@ -377,6 +377,92 @@
     display: none;
   }
   .right {
-    gap: 0;
+    gap: 8px;
   }
+
+  /* Уменьшаем иконки на мобильных */
+  .iconLink svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .right {
+    gap: 6px;
+  }
+
+  .iconLink svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Стили для избранного */
+.favoritesWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.favoritesBadge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #ff4757;
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid white;
+  box-shadow: 0 2px 6px rgba(255, 71, 87, 0.4);
+
+  @media (min-width: 1440px) {
+    font-size: 10px;
+    min-width: 16px;
+    height: 16px;
+    top: -6px;
+    right: -6px;
+  }
+
+  @media (min-width: 1920px) {
+    font-size: 11px;
+    min-width: 18px;
+    height: 18px;
+    top: -8px;
+    right: -8px;
+  }
+
+  @media (max-width: 1024px) {
+    font-size: 10px;
+    min-width: 16px;
+    height: 16px;
+    top: -5px;
+    right: -5px;
+    border: 2px solid white;
+    box-shadow: 0 3px 8px rgba(255, 71, 87, 0.5);
+  }
+
+  @media (max-width: 480px) {
+    font-size: 10px;
+    min-width: 16px;
+    height: 16px;
+    top: -4px;
+    right: -4px;
+    border: 2px solid white;
+    box-shadow: 0 3px 8px rgba(255, 71, 87, 0.5);
+  }
+}
+
+.hidden {
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s ease;
 }

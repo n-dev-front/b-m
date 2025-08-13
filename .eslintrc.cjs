@@ -1,5 +1,4 @@
 module.exports = {
-  root: true,
   env: { browser: true, es2022: true, node: true },
   parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
 
@@ -19,7 +18,7 @@ module.exports = {
     react: { version: 'detect' },
     'import/resolver': {
       alias: {
-        map: [['@', './src']], 
+        map: [['@', './src']],
         extensions: ['.js', '.jsx'],
       },
     },

@@ -50,18 +50,23 @@ export default function EditProfile() {
   const [showSkeleton, setShowSkeleton] = useState(true);
   const fileInputRef = useRef(null);
 
-  // имитация загрузки (скелетоны)
+  // Единый useEffect для загрузки, cleanup и таймера
   useEffect(() => {
-    const t = setTimeout(() => setShowSkeleton(false), 100);
-    return () => clearTimeout(t);
-  }, []);
+    // Имитация загрузки (скелетоны) - уменьшаем время
+    const skeletonTimer = setTimeout(() => setShowSkeleton(false), 50); // Уменьшили с 100ms до 50ms
 
-  // cleanup objectURL
-  useEffect(() => {
+    // Таймер повторной отправки
+    let resendTimer;
+    if (secondsLeft > 0) {
+      resendTimer = setInterval(() => setSecondsLeft(s => (s > 0 ? s - 1 : 0)), 100);
+    }
+
     return () => {
+      clearTimeout(skeletonTimer);
+      if (resendTimer) clearInterval(resendTimer);
       if (avatarPreview?.startsWith('blob:')) URL.revokeObjectURL(avatarPreview);
     };
-  }, [avatarPreview]);
+  }, [secondsLeft, avatarPreview]);
 
   const normalize = (v = '') => v.replace(/\s+/g, '');
 
@@ -73,19 +78,12 @@ export default function EditProfile() {
   );
   const canSend = phoneChanged && phoneValid && secondsLeft === 0;
 
-  // при смене телефона сбрасываем код/таймер/ошибки
+  // При смене телефона сбрасываем код/таймер/ошибки
   useEffect(() => {
     setCodeRequested(false);
     setSecondsLeft(0);
     clearErrors(['phone', 'code']);
   }, [phone, clearErrors]);
-
-  // таймер повторной отправки
-  useEffect(() => {
-    if (!secondsLeft) return;
-    const t = setInterval(() => setSecondsLeft(s => (s > 0 ? s - 1 : 0)), 100);
-    return () => clearInterval(t);
-  }, [secondsLeft]);
 
   // ---------- avatar ----------
   const validateAndSetFile = file => {

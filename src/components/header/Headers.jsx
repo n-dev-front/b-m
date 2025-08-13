@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 
 import Link from 'next/link';
 import { FaBars, FaTimes, FaSearch } from 'react-icons/fa';
-import { IoPersonOutline } from 'react-icons/io5';
+import { IoPersonOutline, IoHeartOutline } from 'react-icons/io5';
 import { MdAssignment } from 'react-icons/md';
 import { useSelector } from 'react-redux';
 
@@ -15,12 +15,20 @@ import styles from './Header.module.scss';
 const Header = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [favoritesCount, setFavoritesCount] = useState(0);
   const headerRef = useRef(null);
 
   const { isAuth, user } = useSelector(state => state.auth);
 
-  // Единый эффект: синхронизируем высоту хедера и управляем закрытием сайдбара
+  // Единый useEffect для всех операций
   useEffect(() => {
+    // Подсчет избранных товаров
+    const updateFavoritesCount = () => {
+      const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+      setFavoritesCount(favorites.length);
+    };
+
+    // Синхронизация высоты хедера
     const updateHeaderHeight = () => {
       if (headerRef.current) {
         const h = headerRef.current.offsetHeight;
@@ -28,11 +36,12 @@ const Header = () => {
       }
     };
 
-    const onResize = () => {
+    // Обработчики событий
+    const handleFavoritesUpdate = () => updateFavoritesCount();
+    const handleResize = () => {
       updateHeaderHeight();
       if (window.innerWidth <= 1023) setSidebarOpen(false);
     };
-
     const handleClickOutside = e => {
       if (
         sidebarOpen &&
@@ -42,24 +51,29 @@ const Header = () => {
         setSidebarOpen(false);
       }
     };
-
     const handleEscape = e => {
       if (e.key === 'Escape') setSidebarOpen(false);
     };
 
-    // первичный запуск
+    // Инициализация
+    updateFavoritesCount();
     updateHeaderHeight();
 
-    // слушатели
-    window.addEventListener('resize', onResize);
+    // Слушатели событий
+    window.addEventListener('favoritesUpdated', handleFavoritesUpdate);
+    window.addEventListener('storage', handleFavoritesUpdate);
+    window.addEventListener('resize', handleResize);
+
     if (sidebarOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('keydown', handleEscape);
     }
 
-    // cleanup
+    // Cleanup
     return () => {
-      window.removeEventListener('resize', onResize);
+      window.removeEventListener('favoritesUpdated', handleFavoritesUpdate);
+      window.removeEventListener('storage', handleFavoritesUpdate);
+      window.removeEventListener('resize', handleResize);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
@@ -72,7 +86,7 @@ const Header = () => {
           <div className={styles.topRow}>
             {/* Логотип и бургер */}
             <div className={styles.left}>
-              <Link href="/" className={styles.logo}>
+              <Link href="/" className={styles.logo} prefetch={true}>
                 Bazar Map
               </Link>
 
@@ -101,15 +115,33 @@ const Header = () => {
               </div>
             </div>
 
-            {/* Профиль и заявки */}
+            {/* Профиль, избранное и заявки */}
             <div className={styles.right}>
-              <Link href={isAuth ? '/profile' : '/login'} className={styles.iconLink}>
+              <Link href="/favorites" className={styles.iconLink} prefetch={true}>
+                <div className={styles.favoritesWrapper}>
+                  <IoHeartOutline size={20} />
+                  <span
+                    className={`${styles.favoritesBadge} ${favoritesCount === 0 ? styles.hidden : ''}`}
+                  >
+                    {favoritesCount}
+                  </span>
+                </div>
+                <span className={styles.desktopOnly}>Избранное</span>
+              </Link>
+
+              <Link
+                href={isAuth ? '/profile' : '/login'}
+                className={styles.iconLink}
+                prefetch={true}
+              >
                 <IoPersonOutline size={20} />
-                <span>{isAuth ? user?.name || 'Профиль' : 'Войти'}</span>
+                <span className={styles.desktopOnly}>
+                  {isAuth ? user?.name || 'Профиль' : 'Войти'}
+                </span>
               </Link>
 
               <span className={styles.desktopOnly}>
-                <Link href="/applications" className={styles.iconLink}>
+                <Link href="/applications" className={styles.iconLink} prefetch={true}>
                   <MdAssignment size={20} />
                   <span>Заявки</span>
                 </Link>

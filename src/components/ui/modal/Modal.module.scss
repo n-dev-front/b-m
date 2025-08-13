@@ -1,0 +1,229 @@
+/* Модалка */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1.25rem;
+  backdrop-filter: blur(0.25rem);
+}
+
+.modal {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 1.25rem 2.5rem rgba(0, 0, 0, 0.2);
+  width: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  animation: modalSlideIn 0.3s ease-out;
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Размеры модалок */
+.small {
+  max-width: 20rem;
+}
+
+.medium {
+  max-width: 25rem;
+}
+
+.large {
+  max-width: 31.25rem;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.25rem 0;
+  border-bottom: 0.0625rem solid #eee;
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+}
+
+.modalClose {
+  background: none;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #f3f4f6;
+    color: #374151;
+  }
+}
+
+.modalContent {
+  padding: 1.25rem;
+
+  p {
+    font-size: 1rem;
+    color: #374151;
+    margin: 0 0 1rem 0;
+    text-align: center;
+  }
+}
+
+.modalActions {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0 1.25rem 1.25rem;
+}
+
+.modalBtnCancel,
+.modalBtnConfirm {
+  flex: 1;
+  height: 3rem;
+  border: none;
+  border-radius: 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.modalBtnCancel {
+  background: #f3f4f6;
+  color: #6b7280;
+
+  &:hover {
+    background: #e5e7eb;
+    color: #374151;
+  }
+}
+
+.modalBtnConfirm {
+  background: #6d28d9;
+  color: white;
+
+  &:hover {
+    background: #5b21b6;
+    transform: translateY(-0.0625rem);
+  }
+}
+
+.btnIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Компонент товара в модалке */
+.modalProduct {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: #f9fafb;
+  border-radius: 0.75rem;
+  border: 0.0625rem solid #e5e7eb;
+}
+
+.modalProductImage {
+  position: relative;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.modalProductPlaceholder {
+  width: 100%;
+  height: 100%;
+  background: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+.modalProductInfo {
+  flex: 1;
+  min-width: 0;
+
+  h4 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0 0 0.25rem 0;
+    line-height: 1.3;
+  }
+}
+
+.modalProductPrice {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #6d28d9;
+  margin-bottom: 0.25rem;
+}
+
+.modalProductWholesale {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+}
+
+.modalProductQuantity {
+  font-size: 0.875rem;
+  color: #374151;
+  font-weight: 500;
+}
+
+/* Мобильная адаптация */
+@media (max-width: 30rem) {
+  .modalOverlay {
+    padding: 1rem;
+  }
+
+  .modal {
+    max-width: none;
+  }
+
+  .modalHeader {
+    padding: 1rem 1rem 0;
+  }
+
+  .modalContent {
+    padding: 1rem;
+  }
+
+  .modalActions {
+    padding: 0 1rem 1rem;
+  }
+
+  .modalBtnCancel,
+  .modalBtnConfirm {
+    height: 2.75rem;
+    font-size: 0.9375rem;
+  }
+}
