@@ -21,7 +21,8 @@ import styles from './LoginForm.module.scss';
 
 export default function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
-  const [showSkeleton, setShowSkeleton] = useState(true);
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const dispatch = useDispatch();
   const router = useRouter();
 
@@ -29,14 +30,27 @@ export default function LoginForm() {
     resolver: zodResolver(loginSchema),
   });
 
-  // Имитация загрузки скелетона (уменьшаем время)
   useEffect(() => {
-    const timer = setTimeout(() => setShowSkeleton(false), 200); // Уменьшили с 1000ms до 200ms
-    return () => clearTimeout(timer);
-  }, []);
+    if (showSkeleton) {
+      const timer = setTimeout(() => setShowSkeleton(false), 50);
+      return () => clearTimeout(timer);
+    }
+  }, [showSkeleton]);
 
-  const onSubmit = async data => {
+  const onSubmit = async (data, event) => {
+    // Предотвращаем обновление страницы
+    if (event) {
+      event.preventDefault();
+    }
+
+    // Предотвращаем множественные отправки
+    if (isSubmitting || isLoading) {
+      return;
+    }
+
     setIsLoading(true);
+    setIsSubmitting(true);
+
     try {
       // Очищаем номер телефона от пробелов
       const cleanedData = {
@@ -48,13 +62,21 @@ export default function LoginForm() {
         .unwrap()
         .then(() => {
           toast.success('Успешный вход!');
-          router.replace('/');
+          router.replace('/', { scroll: false });
         });
     } catch (error) {
-      toast.error(error.message || 'Ошибка входа');
-      event?.preventDefault();
+      // Показываем конкретную ошибку для неправильного пароля
+      if (error.message?.includes('пароль') || error.message?.includes('password')) {
+        toast.error('Неверный пароль. Проверьте правильность ввода.');
+      } else {
+        toast.error(error.message || 'Не правильный пароль');
+      }
+
+      // Не делаем редирект при ошибке - пользователь остается на странице входа
+      console.log('Login error:', error);
     } finally {
       setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -86,7 +108,7 @@ export default function LoginForm() {
               type="submit"
               variant="primary"
               size="large"
-              disabled={isLoading}
+              disabled={isLoading || isSubmitting}
               className={styles.submitButton}
             >
               {isLoading ? (
@@ -113,7 +135,10 @@ export default function LoginForm() {
         </RHFProvider>
 
         <p className={styles.registerLink}>
-          Нет аккаунта? <Link href="/register">Зарегистрироваться</Link>
+          Нет аккаунта?{' '}
+          <Link href="/register" prefetch={true}>
+            Зарегистрироваться
+          </Link>
         </p>
       </div>
     </div>

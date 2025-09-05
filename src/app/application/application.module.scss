@@ -318,3 +318,49 @@
     padding: 0.875rem 1rem;
   }
 }
+
+.container {
+  max-width: 1080px;
+  padding: 16px 20px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: #111525;
+  color: #e8eaed;
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.skeletonCard {
+  height: 120px;
+  background: linear-gradient(90deg, #1c1f2b 25%, #2a2d3a 50%, #1c1f2b 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+  border-radius: 16px;
+}
+
+.skeletonRow {
+  height: 56px;
+  background: linear-gradient(90deg, #1c1f2b 25%, #2a2d3a 50%, #1c1f2b 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+  border-radius: 12px;
+}
+
+@keyframes loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .container {
+    padding: 12px 16px;
+  }
+}

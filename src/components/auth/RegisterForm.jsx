@@ -21,7 +21,7 @@ import styles from './RegisterForm.module.scss';
 
 export default function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
-  const [showSkeleton, setShowSkeleton] = useState(true);
+  const [showSkeleton, setShowSkeleton] = useState(false);
   const dispatch = useDispatch();
   const router = useRouter();
 
@@ -29,13 +29,19 @@ export default function RegisterForm() {
     resolver: zodResolver(registerSchema),
   });
 
-  // Имитация загрузки скелетона (уменьшаем время)
   useEffect(() => {
-    const timer = setTimeout(() => setShowSkeleton(false), 200); // Уменьшили с 1000ms до 200ms
-    return () => clearTimeout(timer);
-  }, []);
+    if (showSkeleton) {
+      const timer = setTimeout(() => setShowSkeleton(false), 50);
+      return () => clearTimeout(timer);
+    }
+  }, [showSkeleton]);
 
-  const onSubmit = async data => {
+  const onSubmit = async (data, event) => {
+    // Предотвращаем обновление страницы
+    if (event) {
+      event.preventDefault();
+    }
+
     setIsLoading(true);
     try {
       // Очищаем номер телефона от пробелов
@@ -46,11 +52,9 @@ export default function RegisterForm() {
 
       await dispatch(registerThunk(cleanedData)).unwrap();
       toast.success('Регистрация успешна!');
-      router.replace('/');
+      router.replace('/', { scroll: false });
     } catch (error) {
       toast.error(error.message || 'Ошибка регистрации');
-      // Предотвращаем обновление страницы при ошибке
-      event?.preventDefault();
     } finally {
       setIsLoading(false);
     }
@@ -112,7 +116,10 @@ export default function RegisterForm() {
         </RHFProvider>
 
         <p className={styles.loginLink}>
-          Уже есть аккаунт? <Link href="/login">Войти</Link>
+          Уже есть аккаунт?{' '}
+          <Link href="/login" prefetch={true}>
+            Войти
+          </Link>
         </p>
       </div>
     </div>

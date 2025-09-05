@@ -1,17 +1,26 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { z } from 'zod';
 
 import Button from '@/components/ui/button/Button';
 import RHFInput from '@/components/ui/input/RHFInput';
-import { MOCK_BUYER } from '@/utils/buyer.mock';
+import Modal from '@/components/ui/modal/Modal';
+import {
+  uploadProfilePhotoThunk,
+  updateUserProfilePhotoThunk,
+  getUserProfileThunk,
+  updateBuyerProfileThunk,
+  updateBuyerNameThunk,
+} from '@/store/thunks/authThunks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
+import { useDispatch, useSelector } from 'react-redux';
 
 import 'react-loading-skeleton/dist/skeleton.css';
 
@@ -29,7 +38,14 @@ const settingsSchema = z.object({
 });
 
 export default function EditProfile() {
-  const user = MOCK_BUYER;
+  const dispatch = useDispatch();
+  const router = useRouter();
+  const { user: authUser, role } = useSelector(state => state.auth);
+  const { profile } = useSelector(state => state.userProfile);
+
+  // Используем реальные данные пользователя
+  const user = profile || {};
+  const userId = user?.id;
   const originalPhoneRef = useRef(user?.phone || '');
 
   const methods = useForm({
@@ -39,22 +55,22 @@ export default function EditProfile() {
     shouldUnregister: true,
   });
 
-  const { handleSubmit, watch, setError, clearErrors } = methods;
+  const { handleSubmit, watch, setError, clearErrors, setValue } = methods;
   const phone = watch('phone');
 
   // --------- state ----------
   const [avatarFile, setAvatarFile] = useState(null);
-  const [avatarPreview, setAvatarPreview] = useState(user?.photo || '');
+  const [avatarPreview, setAvatarPreview] = useState(user?.profilePhoto || '');
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [codeRequested, setCodeRequested] = useState(false);
-  const [showSkeleton, setShowSkeleton] = useState(true);
+  const [showSkeleton, setShowSkeleton] = useState(false); // Убираем задержку скелетона
   const fileInputRef = useRef(null);
+  const [showPhoneModal, setShowPhoneModal] = useState(false);
+  const [allowPhoneEdit, setAllowPhoneEdit] = useState(false);
+  const [pendingSubmit, setPendingSubmit] = useState(null);
 
-  // Единый useEffect для загрузки, cleanup и таймера
+  // Единый useEffect для cleanup и таймера
   useEffect(() => {
-    // Имитация загрузки (скелетоны) - уменьшаем время
-    const skeletonTimer = setTimeout(() => setShowSkeleton(false), 50); // Уменьшили с 100ms до 50ms
-
     // Таймер повторной отправки
     let resendTimer;
     if (secondsLeft > 0) {
@@ -62,7 +78,6 @@ export default function EditProfile() {
     }
 
     return () => {
-      clearTimeout(skeletonTimer);
       if (resendTimer) clearInterval(resendTimer);
       if (avatarPreview?.startsWith('blob:')) URL.revokeObjectURL(avatarPreview);
     };
@@ -86,7 +101,7 @@ export default function EditProfile() {
   }, [phone, clearErrors]);
 
   // ---------- avatar ----------
-  const validateAndSetFile = file => {
+  const validateAndSetFile = useCallback(file => {
     if (!file) return;
     if (!ALLOWED.includes(file.type)) return toast.error('Поддерживаются JPG, PNG, WEBP');
     if (file.size > MAX_MB * 1024 * 1024) return toast.error(`Размер до ${MAX_MB} МБ`);
@@ -97,22 +112,28 @@ export default function EditProfile() {
       if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
       return url;
     });
-  };
+  }, []);
 
-  const onPickFile = e => {
-    const file = e.target.files?.[0];
-    validateAndSetFile(file);
-    e.target.value = '';
-  };
+  const onPickFile = useCallback(
+    e => {
+      const file = e.target.files?.[0];
+      validateAndSetFile(file);
+      e.target.value = '';
+    },
+    [validateAndSetFile],
+  );
 
-  const onDrop = e => {
-    e.preventDefault();
-    const file = e.dataTransfer?.files?.[0];
-    validateAndSetFile(file);
-  };
+  const onDrop = useCallback(
+    e => {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      validateAndSetFile(file);
+    },
+    [validateAndSetFile],
+  );
 
   // ---------- код по телефону ----------
-  const onSendCode = async () => {
+  const onSendCode = useCallback(async () => {
     if (!phoneChanged) {
       setError('phone', { type: 'validate', message: 'Измените номер, чтобы отправить код' });
       return;
@@ -123,46 +144,69 @@ export default function EditProfile() {
     }
     try {
       // TODO: POST /auth/send-code
-      await new Promise(res => setTimeout(res, 400));
+      await new Promise(res => setTimeout(res, 200)); // Уменьшили с 400ms до 200ms
       setCodeRequested(true);
       setSecondsLeft(RESEND_SEC);
       toast.success('Код отправлен');
     } catch {
       toast.error('Не удалось отправить код');
     }
-  };
+  }, [phoneChanged, phoneValid, setError]);
 
-  // ---------- submit ----------
-  const onSubmit = async data => {
-    // если номер меняли — требуем подтверждение кодом
-    if (phoneChanged && !codeRequested) {
-      setError('phone', {
-        type: 'validate',
-        message: 'Подтвердите новый номер: нажмите Send и введите код',
-      });
-      return;
-    }
-    if (phoneChanged && codeRequested && !data.code) {
-      setError('code', { type: 'validate', message: 'Введите код из SMS' });
-      return;
-    }
-
-    try {
-      const payload = {
-        name: data.name.trim(),
-        phone: normalize(data.phone || ''),
-        code: data.code || undefined,
-      };
-
-      // TODO: аплоад avatarFile и PUT /buyers/{id}
-      await new Promise(res => setTimeout(res, 600));
-
-      toast.success('Данные профиля обновлены');
-      // TODO: обновить стор и/или перейти назад/на профиль
-    } catch (e) {
-      toast.error(e?.message || 'Не удалось сохранить');
-    }
-  };
+  const onSubmit = useCallback(
+    async data => {
+      // Если меняется только имя (номер не меняется и не разрешено редактирование номера)
+      if (!allowPhoneEdit && !phoneChanged) {
+        try {
+          if (avatarFile) {
+            await dispatch(uploadProfilePhotoThunk(avatarFile))
+              .unwrap()
+              .then(uploadRes => {
+                dispatch(updateUserProfilePhotoThunk({ profilePhoto: uploadRes }));
+              });
+          }
+          if (userId) {
+            await dispatch(updateBuyerNameThunk({ id: userId, name: data.name })).unwrap();
+            await dispatch(getUserProfileThunk({ role, id: userId })).unwrap();
+            toast.success('Данные профиля обновлены');
+            router.push('/profile');
+          }
+        } catch (e) {
+          toast.error(e?.message || 'Не удалось сохранить');
+        }
+        return;
+      }
+      // Если номер не менялся и не разрешено редактирование — спрашиваем про номер
+      if (!allowPhoneEdit && !phoneChanged) {
+        setPendingSubmit(data);
+        setShowPhoneModal(true);
+        return;
+      }
+      try {
+        if (avatarFile) {
+          const uploadRes = await dispatch(uploadProfilePhotoThunk(avatarFile)).unwrap();
+          await dispatch(updateUserProfilePhotoThunk({ photo: uploadRes })).unwrap();
+        }
+        if (userId) {
+          const payload = {
+            id: userId,
+            name: data.name,
+            phone: data.phone,
+          };
+          if (allowPhoneEdit && phoneChanged) {
+            payload.code = data.code;
+          }
+          await dispatch(updateBuyerProfileThunk(payload)).unwrap();
+          await dispatch(getUserProfileThunk({ role, id: userId })).unwrap();
+          toast.success('Данные профиля обновлены');
+          router.push('/profile');
+        }
+      } catch (e) {
+        toast.error(e?.message || 'Не удалось сохранить');
+      }
+    },
+    [avatarFile, userId, role, dispatch, router, allowPhoneEdit, phoneChanged],
+  );
 
   const initials =
     (user?.name || 'U')
@@ -203,7 +247,7 @@ export default function EditProfile() {
       <div className={styles.card}>
         <div className={styles.header}>
           <h1 className={styles.title}>Редактировать профиль</h1>
-          <Link href="/profile" className={styles.backLink}>
+          <Link href="/profile" className={styles.backLink} prefetch={true}>
             Назад
           </Link>
         </div>
@@ -254,7 +298,7 @@ export default function EditProfile() {
                 className={styles.textBtn}
                 onClick={() => {
                   if (avatarPreview?.startsWith('blob:')) URL.revokeObjectURL(avatarPreview);
-                  setAvatarPreview(user?.photo || '');
+                  setAvatarPreview(user?.profilePhoto || '');
                   setAvatarFile(null);
                 }}
               >
@@ -288,7 +332,15 @@ export default function EditProfile() {
               Телефон
             </label>
             <div className={styles.fieldActionWrap}>
-              <RHFInput name="phone" placeholder="+996 XXX XXX XXX" id="phone" />
+              <RHFInput
+                name="phone"
+                placeholder="+996 XXX XXX XXX"
+                id="phone"
+                readOnly={!allowPhoneEdit}
+                onFocus={() => {
+                  if (!allowPhoneEdit) setShowPhoneModal(true);
+                }}
+              />
               <button
                 type="button"
                 className={styles.sendBtn}
@@ -309,7 +361,7 @@ export default function EditProfile() {
               </button>
             </div>
 
-            {codeRequested && (
+            {allowPhoneEdit && phoneChanged && (
               <>
                 <label className={styles.label} htmlFor="code">
                   Код из SMS
@@ -319,7 +371,7 @@ export default function EditProfile() {
             )}
 
             <div className={styles.actions}>
-              <Link href="/profile" className={styles.secondary}>
+              <Link href="/profile" className={styles.secondary} prefetch={true}>
                 Отмена
               </Link>
               <Button type="submit" variant="primary" size="large">
@@ -329,6 +381,31 @@ export default function EditProfile() {
           </form>
         </FormProvider>
       </div>
+
+      {/* Модалка для подтверждения смены номера при сабмите */}
+      <Modal
+        isOpen={showPhoneModal}
+        onClose={() => setShowPhoneModal(false)}
+        title="Изменить номер телефона?"
+        confirmText="Да"
+        cancelText="Нет"
+        onConfirm={() => {
+          setAllowPhoneEdit(true);
+          setShowPhoneModal(false);
+        }}
+        onCancel={async () => {
+          setAllowPhoneEdit(false);
+          setShowPhoneModal(false);
+          setValue('phone', user.phone);
+          setValue('code', '');
+          setPendingSubmit(null);
+        }}
+      >
+        <p>
+          Вы действительно хотите изменить номер телефона? Для этого потребуется подтверждение по
+          SMS.
+        </p>
+      </Modal>
     </section>
   );
 }

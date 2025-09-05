@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 import { ProductCard } from '@/components/ui';
 
@@ -9,20 +9,39 @@ const FavoritesComponents = () => {
   const [favorites, setFavorites] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Оптимизируем функции с useCallback
+  const loadFavorites = useCallback(() => {
+    try {
+      const storedFavorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+      setFavorites(storedFavorites);
+    } catch (error) {
+      console.error('Ошибка загрузки избранного:', error);
+      setFavorites([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const removeFavorite = useCallback(
+    productId => {
+      const newFavorites = favorites.filter(fav => fav.id !== productId);
+      localStorage.setItem('favorites', JSON.stringify(newFavorites));
+      setFavorites(newFavorites);
+
+      // Уведомляем другие компоненты об изменении
+      window.dispatchEvent(new Event('favoritesUpdated'));
+    },
+    [favorites],
+  );
+
+  const clearAllFavorites = useCallback(() => {
+    localStorage.removeItem('favorites');
+    setFavorites([]);
+    window.dispatchEvent(new Event('favoritesUpdated'));
+  }, []);
+
   useEffect(() => {
     // Загружаем избранное из localStorage
-    const loadFavorites = () => {
-      try {
-        const storedFavorites = JSON.parse(localStorage.getItem('favorites') || '[]');
-        setFavorites(storedFavorites);
-      } catch (error) {
-        console.error('Ошибка загрузки избранного:', error);
-        setFavorites([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     loadFavorites();
 
     // Слушаем изменения в localStorage
@@ -39,16 +58,7 @@ const FavoritesComponents = () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('favoritesUpdated', handleStorageChange);
     };
-  }, []);
-
-  const removeFavorite = productId => {
-    const newFavorites = favorites.filter(fav => fav.id !== productId);
-    localStorage.setItem('favorites', JSON.stringify(newFavorites));
-    setFavorites(newFavorites);
-
-    // Уведомляем другие компоненты об изменении
-    window.dispatchEvent(new Event('favoritesUpdated'));
-  };
+  }, [loadFavorites]);
 
   if (isLoading) {
     return (
@@ -74,14 +84,7 @@ const FavoritesComponents = () => {
     <div className={styles.favoritesContainer}>
       <div className={styles.header}>
         <h2>Избранное ({favorites.length})</h2>
-        <button
-          className={styles.clearBtn}
-          onClick={() => {
-            localStorage.removeItem('favorites');
-            setFavorites([]);
-            window.dispatchEvent(new Event('favoritesUpdated'));
-          }}
-        >
+        <button className={styles.clearBtn} onClick={clearAllFavorites}>
           Очистить все
         </button>
       </div>

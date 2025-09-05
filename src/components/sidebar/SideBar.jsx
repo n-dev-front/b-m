@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 
 import { categories } from '@/utils/fakeData';
 import Link from 'next/link';
@@ -12,57 +12,68 @@ const Sidebar = ({ isOpen, onClose }) => {
   const [shouldRender, setShouldRender] = useState(false);
 
   // helpers
-  const lockBody = () => {
+  const lockBody = useCallback(() => {
     const sb = window.innerWidth - document.documentElement.clientWidth; // ширина скроллбара
     document.body.style.overflow = 'hidden';
     if (sb > 0) document.body.style.paddingRight = `${sb}px`;
-  };
-  const unlockBody = () => {
+  }, []);
+
+  const unlockBody = useCallback(() => {
     document.body.style.overflow = '';
     document.body.style.paddingRight = '';
-  };
+  }, []);
 
-  // один useEffect управляет и resize, и open/close, и cleanup
-  const timerRef = useRef(null);
+  // Оптимизированный useEffect без setTimeout
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const applyState = () => {
-      const isDesktop = window.innerWidth > 1023;
+    const isDesktop = window.innerWidth > 1023;
 
-      // если мобильный — гарантированно закрываем и ничего не рендерим
-      if (!isDesktop) {
-        if (timerRef.current) {
-          clearTimeout(timerRef.current);
-          timerRef.current = null;
-        }
+    // если мобильный — гарантированно закрываем и ничего не рендерим
+    if (!isDesktop) {
+      setVisible(false);
+      setShouldRender(false);
+      unlockBody();
+      return;
+    }
+
+    // десктоп
+    if (isOpen) {
+      if (!shouldRender) setShouldRender(true);
+      // Используем requestAnimationFrame для плавной анимации
+      requestAnimationFrame(() => setVisible(true));
+      lockBody();
+    } else {
+      if (shouldRender) {
         setVisible(false);
-        setShouldRender(false);
         unlockBody();
-        return;
-      }
-
-      // десктоп
-      if (isOpen) {
-        if (!shouldRender) setShouldRender(true);
-        requestAnimationFrame(() => setVisible(true));
-        lockBody();
-      } else {
-        if (shouldRender) {
-          setVisible(false);
-          unlockBody();
-          if (timerRef.current) clearTimeout(timerRef.current);
-          timerRef.current = setTimeout(() => {
+        // Убираем setTimeout, используем CSS transition
+        const handleTransitionEnd = () => {
+          if (!isOpen) {
             setShouldRender(false);
-            timerRef.current = null;
-          }, 250); // синхронизировано с transition в .sidebarBox
+          }
+        };
+
+        const sidebarElement = document.querySelector(`.${styles.sidebarBox}`);
+        if (sidebarElement) {
+          sidebarElement.addEventListener('transitionend', handleTransitionEnd, { once: true });
+          return () => sidebarElement.removeEventListener('transitionend', handleTransitionEnd);
+        } else {
+          // Fallback если элемент не найден
+          setShouldRender(false);
         }
+      }
+    }
+  }, [isOpen, shouldRender, lockBody, unlockBody]);
+
+  // Отдельный useEffect для обработчиков событий
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth <= 1023 && isOpen) {
+        onClose();
       }
     };
 
-    // первичный прогон и слушатели
-    applyState();
-    const onResize = () => applyState();
     const onKeyDown = e => {
       if (e.key === 'Escape' && isOpen) onClose();
     };
@@ -73,11 +84,9 @@ const Sidebar = ({ isOpen, onClose }) => {
     return () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
-      if (timerRef.current) clearTimeout(timerRef.current);
       unlockBody(); // на всякий — вернуть состояние body
     };
-    // зависим только от isOpen; ширину читаем из window внутри
-  }, [isOpen, onClose, shouldRender]);
+  }, [isOpen, onClose, unlockBody]);
 
   if (!shouldRender) return null;
 
@@ -107,6 +116,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                 e.preventDefault();
                 onClose();
               }}
+              prefetch={true}
             >
               {item.icon && (
                 <div className={styles.iconWrapper}>

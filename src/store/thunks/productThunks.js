@@ -1,0 +1,295 @@
+import { axiosInstance } from '@/config/AxiosInstance';
+import { createAsyncThunk } from '@reduxjs/toolkit';
+
+// Получение рекомендованных продуктов
+export const getRecommendedProductsThunk = createAsyncThunk(
+  'products/getRecommended',
+  async ({ userId, visitorId, page = 1, limit = 20 }, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      // Отправляем ЛИБО userId, ЛИБО visitorId (сервер ожидает один идентификатор)
+      if (userId) {
+        params.append('userId', userId);
+      } else if (visitorId) {
+        params.append('visitorId', visitorId);
+      }
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const { data } = await axiosInstance.get(`/products/recommended?${params.toString()}`);
+
+      return {
+        products: data,
+        page,
+        limit,
+        hasMore: data?.length === limit,
+      };
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.message || 'Ошибка получения рекомендованных продуктов',
+      );
+    }
+  },
+);
+
+// Получение всех продуктов с пагинацией
+export const getAllProductsThunk = createAsyncThunk(
+  'products/getAll',
+  async ({ page = 1, limit = 20, category, search }, { rejectWithValue }) => {
+    try {
+      // Используем эндпоинт /search-products для получения ВСЕХ товаров
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+      params.append('query', search || ''); // Пустой запрос для всех товаров
+
+      const url = `/search-products?${params.toString()}`;
+      const { data } = await axiosInstance.get(url);
+
+      return {
+        products: data,
+        page,
+        limit,
+        hasMore: data?.length === limit,
+      };
+    } catch (err) {
+      console.error('Ошибка получения всех товаров:', err);
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения продуктов');
+    }
+  },
+);
+
+// Получение продукта по ID
+export const getProductByIdThunk = createAsyncThunk(
+  'products/getById',
+  async ({ productId, kind = 'visitor', kindId }, { rejectWithValue }) => {
+    try {
+      const url = `/product/${productId}/${kind}/${kindId}`;
+      const { data } = await axiosInstance.get(url);
+      return data;
+    } catch (err) {
+      console.error('Ошибка получения продукта:', err.response?.status, err.response?.data);
+      console.error('URL запроса:', err.config?.url);
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения продукта');
+    }
+  },
+);
+
+// Получение продуктов по категории
+export const getProductsByCategoryThunk = createAsyncThunk(
+  'products/getByCategory',
+  async ({ categoryId, page = 1, limit = 20 }, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const { data } = await axiosInstance.get(
+        `/products/category/${categoryId}?${params.toString()}`,
+      );
+
+      return {
+        products: data,
+        categoryId,
+        page,
+        limit,
+        hasMore: data.length === limit,
+      };
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.message || 'Ошибка получения продуктов по категории',
+      );
+    }
+  },
+);
+
+// Поиск продуктов
+export const searchProductsThunk = createAsyncThunk(
+  'products/search',
+  async ({ query, page = 1, limit = 20 }, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('query', query);
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const { data } = await axiosInstance.get(`/search-products?${params.toString()}`);
+
+      return {
+        products: data,
+        query,
+        page,
+        limit,
+        hasMore: data.length === limit,
+      };
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка поиска продуктов');
+    }
+  },
+);
+
+// Получение похожих продуктов
+export const getSimilarProductsThunk = createAsyncThunk(
+  'products/getSimilar',
+  async ({ productId, kind = 'visitor', kindId, page = 1, limit = 20 }, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const url = `/product/${productId}/similar?${params.toString()}`;
+      const { data } = await axiosInstance.get(url);
+      const list = Array.isArray(data) ? data : (data?.similarProducts ?? []);
+      const totalFound = Array.isArray(data) ? undefined : (data?.totalFound ?? undefined);
+
+      return {
+        products: list,
+        productId,
+        kind,
+        kindId,
+        page,
+        limit,
+        hasMore: typeof totalFound === 'number' ? page * limit < totalFound : list.length === limit,
+      };
+    } catch (err) {
+      console.error('Ошибка похожих товаров:', err.response?.status, err.response?.data);
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения похожих продуктов');
+    }
+  },
+);
+
+// Получение продуктов продавца
+export const getSellerProductsThunk = createAsyncThunk(
+  'products/getSellerProducts',
+  async ({ sellerId, page = 1, limit = 20 }, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const { data } = await axiosInstance.get(`/products-seller/${sellerId}?${params.toString()}`);
+
+      return {
+        products: data,
+        sellerId,
+        page,
+        limit,
+        hasMore: data.length === limit,
+      };
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения продуктов продавца');
+    }
+  },
+);
+
+// Получение моих продуктов (для продавца)
+export const getMyProductsThunk = createAsyncThunk(
+  'products/getMyProducts',
+  async ({ page = 1, limit = 20 }, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const { data } = await axiosInstance.get(`/product-profile?${params.toString()}`);
+
+      return {
+        products: data,
+        page,
+        limit,
+        hasMore: data.length === limit,
+      };
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения моих продуктов');
+    }
+  },
+);
+
+// Получение продукта с фиксацией интереса
+export const getProductWithInterestThunk = createAsyncThunk(
+  'products/getWithInterest',
+  async ({ productId, kind, kindId }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get(`/product/${productId}/${kind}/${kindId}`);
+      return data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения продукта');
+    }
+  },
+);
+
+// Создание нового продукта
+export const createProductThunk = createAsyncThunk(
+  'products/create',
+  async (productData, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post('/product', productData);
+      return data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка создания продукта');
+    }
+  },
+);
+
+// Обновление продукта
+export const updateProductThunk = createAsyncThunk(
+  'products/update',
+  async ({ id, productData }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.put(`/product/${id}`, productData);
+      return data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка обновления продукта');
+    }
+  },
+);
+
+// Удаление продукта
+export const deleteProductThunk = createAsyncThunk(
+  'products/delete',
+  async (productId, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.delete(`/product/${productId}`);
+      return { id: productId, data };
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка удаления продукта');
+    }
+  },
+);
+
+// Блокировка/разблокировка продукта
+export const toggleProductBlockThunk = createAsyncThunk(
+  'products/toggleBlock',
+  async (productId, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.get(`/toggle-product/${productId}`);
+      return { id: productId, data };
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка изменения статуса продукта');
+    }
+  },
+);
+
+// Получение товаров продавца по sellerId
+export const getProductOwnerThunk = createAsyncThunk(
+  'products/getProductOwner',
+  async ({ sellerId, page = 1, limit = 20 }, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const { data } = await axiosInstance.get(`/product-owner?${params.toString()}`);
+
+      return {
+        products: data,
+        sellerId,
+        page,
+        limit,
+        hasMore: data.length === limit,
+      };
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения товаров продавца');
+    }
+  },
+);

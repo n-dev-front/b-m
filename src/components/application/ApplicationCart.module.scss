@@ -1,0 +1,526 @@
+.applicationCart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 0 16px;
+}
+
+// Верхняя панель с кнопкой назад и инпутом
+.topPanel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #2a2d3a;
+  gap: 12px;
+}
+
+.backButton,
+.clearButton {
+  background: none;
+  border: none;
+  color: #aab0c0;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &:hover {
+    background: #2a2d3a;
+    color: #e8eaed;
+  }
+
+  &:focus {
+    outline: 2px solid #20d5c0;
+    outline-offset: 2px;
+  }
+}
+
+// Input сообщения в верхней панели
+.messageInputContainer {
+  position: relative;
+  flex: 1;
+  max-width: none;
+}
+
+.messageInput {
+  width: 100%;
+  background: #2a2d3a;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: #e8eaed;
+  font-size: 14px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+
+  &::placeholder {
+    color: #aab0c0;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #20d5c0;
+    background: #3a3d4a;
+  }
+}
+
+.messageCounter {
+  position: absolute;
+  top: -18px;
+  right: 0;
+  font-size: 11px;
+  color: #aab0c0;
+  background: #1c1f2b;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+// Карточка товара с фото справа на всех экранах
+.productCard {
+  background: #1c1f2b;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  align-items: start;
+}
+
+.productImageSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.productImage {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.image {
+  object-fit: cover;
+}
+
+.imagePlaceholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #20d5c0, #1a9b8a);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 32px;
+}
+
+.productInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.productName {
+  font-size: 24px;
+  font-weight: 600;
+  color: #e8eaed;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.priceInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.priceRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+
+.priceLabel {
+  color: #aab0c0;
+  min-width: 140px;
+  font-weight: 500;
+}
+
+.wholesalePrice {
+  color: #79d68a;
+  font-weight: 600;
+}
+
+.retailPrice {
+  color: #ff6b6b;
+  font-weight: 600;
+}
+
+.minQty,
+.quantity {
+  color: #e8eaed;
+  font-weight: 600;
+}
+
+.priceNote {
+  font-size: 14px;
+  color: #79d68a;
+  margin-top: 8px;
+  font-style: italic;
+}
+
+.totalPrice {
+  font-size: 24px;
+  font-weight: 700;
+  color: #20d5c0;
+  margin-top: 8px;
+}
+
+.quantityStepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #2a2d3a;
+  border-radius: 12px;
+  padding: 8px;
+  width: fit-content;
+}
+
+.stepperButton {
+  width: 40px;
+  height: 40px;
+  background: #1c1f2b;
+  border: none;
+  border-radius: 10px;
+  color: #e8eaed;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: #20d5c0;
+    color: #1c1f2b;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus {
+    outline: 2px solid #20d5c0;
+    outline-offset: 2px;
+  }
+}
+
+.stepperValue {
+  min-width: 40px;
+  text-align: center;
+  font-weight: 600;
+  color: #e8eaed;
+  font-size: 18px;
+}
+
+.editLink {
+  color: #aab0c0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #2a2d3a;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  width: fit-content;
+
+  &:hover {
+    background: #3a3d4a;
+    color: #e8eaed;
+  }
+
+  &:focus {
+    outline: 2px solid #20d5c0;
+    outline-offset: 2px;
+  }
+}
+
+// Аккордеоны
+.accordions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.accordion {
+  background: #1c1f2b;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.accordionHeader {
+  width: 100%;
+  height: 56px;
+  background: #2a2d3a;
+  border: none;
+  color: #e8eaed;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #3a3d4a;
+  }
+
+  &:focus {
+    outline: 2px solid #20d5c0;
+    outline-offset: -2px;
+  }
+}
+
+.accordionIcon {
+  margin-left: auto;
+  transition: transform 0.3s ease;
+  color: #aab0c0;
+
+  &.expanded {
+    transform: rotate(180deg);
+  }
+}
+
+.accordionContent {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+  background: #1c1f2b;
+
+  &.expanded {
+    max-height: 200px;
+  }
+}
+
+.emptyContent {
+  padding: 16px;
+  color: #aab0c0;
+  font-size: 14px;
+  text-align: center;
+  font-style: italic;
+}
+
+// Кнопка отправки
+.submitButton {
+  width: 100%;
+  height: 56px;
+  background: #20d5c0;
+  border: none;
+  border-radius: 12px;
+  color: #1c1f2b;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(32, 213, 192, 0.3);
+
+  &:hover {
+    background: #1a9b8a;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(32, 213, 192, 0.4);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:focus {
+    outline: 2px solid #20d5c0;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    background: #2a2d3a;
+    color: #aab0c0;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+// Адаптивность
+@media (max-width: 1024px) {
+  .applicationCart {
+    max-width: 100%;
+    padding: 0 12px;
+  }
+
+  .productCard {
+    padding: 12px; // Уменьшили с 16px до 12px
+    gap: 12px; // Уменьшили с 16px до 12px
+  }
+
+  .productImageSection {
+    gap: 8px; // Уменьшили gap между фото и кнопкой
+  }
+
+  .productImage {
+    width: 180px; // Уменьшили с 200px до 180px
+    height: 180px;
+  }
+
+  .productName {
+    font-size: 18px;
+  }
+
+  .priceRow {
+    font-size: 14px;
+  }
+
+  .priceLabel {
+    min-width: 100px;
+  }
+
+  .totalPrice {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .applicationCart {
+    padding: 0 8px;
+  }
+
+  .topPanel {
+    flex-direction: row;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .messageInputContainer {
+    flex: 1;
+  }
+
+  .productCard {
+    grid-template-columns: 1fr auto; // Оставляем двухколоночную структуру
+    gap: 12px; // Уменьшили расстояние
+    padding: 12px;
+  }
+
+  .productImageSection {
+    gap: 8px; // Уменьшили gap между фото и кнопкой
+  }
+
+  .productImage {
+    width: 150px; // Оптимальный размер для мобильных
+    height: 150px;
+  }
+
+  .productName {
+    font-size: 16px;
+  }
+
+  .priceRow {
+    font-size: 13px;
+  }
+
+  .priceLabel {
+    min-width: 80px;
+  }
+
+  .totalPrice {
+    font-size: 16px;
+  }
+
+  .submitButton {
+    height: 48px;
+    font-size: 14px;
+  }
+
+  .messageInput {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .applicationCart {
+    gap: 12px;
+    padding: 0 4px;
+  }
+
+  .productCard {
+    padding: 8px; // Уменьшили padding
+    gap: 8px; // Уменьшили gap
+  }
+
+  .productImageSection {
+    gap: 6px; // Уменьшили gap между фото и кнопкой
+  }
+
+  .productImage {
+    width: 120px; // Уменьшили размер
+    height: 120px;
+  }
+
+  .productName {
+    font-size: 14px;
+  }
+
+  .accordionHeader {
+    height: 48px;
+    font-size: 13px;
+    padding: 0 12px;
+  }
+
+  .priceLabel {
+    min-width: 70px;
+    font-size: 11px;
+  }
+
+  .priceRow {
+    font-size: 11px;
+  }
+
+  .totalPrice {
+    font-size: 14px;
+  }
+
+  .stepperButton {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .stepperValue {
+    font-size: 14px;
+  }
+}

@@ -8,7 +8,7 @@ export default function AuthPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/login');
+    router.replace('/login', { scroll: false });
   }, [router]);
 
   return (

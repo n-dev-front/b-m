@@ -1,44 +1,51 @@
 'use client';
-import { useState } from 'react';
+
+import { useCallback, useState } from 'react';
 
 import { categories } from '@/utils/fakeData';
 
 import styles from './CategoriesScroll.module.scss';
 
-const CategoriesScroll = ({ onCategorySelect, activeCategory: externalActiveCategory }) => {
-  const [internalActiveCategory, setInternalActiveCategory] = useState('Все');
+const CategoriesScroll = ({ onCategorySelect, activeCategory }) => {
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Используем внешнюю активную категорию, если она передана
-  const activeCategory = externalActiveCategory || internalActiveCategory;
+  // Оптимизируем обработчик с useCallback
+  const handleCategoryClick = useCallback(
+    async category => {
+      setIsLoading(true);
+      try {
+        await onCategorySelect(category);
+      } finally {
+        // Небольшая задержка для лучшего UX
+        setTimeout(() => setIsLoading(false), 100);
+      }
+    },
+    [onCategorySelect],
+  );
 
-  // Добавляем "Все" в начало и берем первые 8 категорий для скролла
-  const displayCategories = [{ name: 'Все', icon: null }, ...categories.slice(0, 8)];
-
-  const handleCategoryClick = categoryName => {
-    setInternalActiveCategory(categoryName);
-    if (onCategorySelect) {
-      onCategorySelect(categoryName);
-    }
-  };
+  // Добавляем категорию "Все" в начало списка
+  const allCategories = [{ name: 'Все', icon: null }, ...categories];
 
   return (
     <div className={styles.categoriesWrapper}>
       <div className={styles.categoriesScroll}>
-        {displayCategories.map(category => {
-          const IconComponent = category.icon;
-          return (
-            <button
-              key={category.name}
-              className={`${styles.categoryBtn} ${
-                activeCategory === category.name ? styles.active : ''
-              }`}
-              onClick={() => handleCategoryClick(category.name)}
-            >
-              {IconComponent && <IconComponent className={styles.icon} />}
-              <span>{category.name}</span>
-            </button>
-          );
-        })}
+        {allCategories.map((category, index) => (
+          <button
+            key={index}
+            className={`${styles.categoryBtn} ${
+              activeCategory === category.name ? styles.active : ''
+            } ${isLoading ? styles.loading : ''}`}
+            onClick={() => handleCategoryClick(category.name)}
+            disabled={isLoading}
+            aria-label={`Показать товары категории ${category.name}`}
+          >
+            {category.icon && <category.icon className={styles.icon} />}
+            <span>{category.name}</span>
+            {isLoading && activeCategory === category.name && (
+              <div className={styles.loadingSpinner} />
+            )}
+          </button>
+        ))}
       </div>
     </div>
   );

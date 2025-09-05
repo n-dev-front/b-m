@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 import Link from 'next/link';
 import { FaBars, FaTimes, FaSearch } from 'react-icons/fa';
@@ -20,29 +20,26 @@ const Header = () => {
 
   const { isAuth, user } = useSelector(state => state.auth);
 
-  // Единый useEffect для всех операций
-  useEffect(() => {
-    // Подсчет избранных товаров
-    const updateFavoritesCount = () => {
-      const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
-      setFavoritesCount(favorites.length);
-    };
+  // Оптимизируем функции с useCallback
+  const updateFavoritesCount = useCallback(() => {
+    const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+    setFavoritesCount(favorites.length);
+  }, []);
 
-    // Синхронизация высоты хедера
-    const updateHeaderHeight = () => {
-      if (headerRef.current) {
-        const h = headerRef.current.offsetHeight;
-        document.documentElement.style.setProperty('--header-h', `${h}px`);
-      }
-    };
+  const updateHeaderHeight = useCallback(() => {
+    if (headerRef.current) {
+      const h = headerRef.current.offsetHeight;
+      document.documentElement.style.setProperty('--header-h', `${h}px`);
+    }
+  }, []);
 
-    // Обработчики событий
-    const handleFavoritesUpdate = () => updateFavoritesCount();
-    const handleResize = () => {
-      updateHeaderHeight();
-      if (window.innerWidth <= 1023) setSidebarOpen(false);
-    };
-    const handleClickOutside = e => {
+  const handleResize = useCallback(() => {
+    updateHeaderHeight();
+    if (window.innerWidth <= 1023) setSidebarOpen(false);
+  }, [updateHeaderHeight]);
+
+  const handleClickOutside = useCallback(
+    e => {
       if (
         sidebarOpen &&
         !e.target.closest(`.${styles.burger}`) &&
@@ -50,18 +47,23 @@ const Header = () => {
       ) {
         setSidebarOpen(false);
       }
-    };
-    const handleEscape = e => {
-      if (e.key === 'Escape') setSidebarOpen(false);
-    };
+    },
+    [sidebarOpen],
+  );
 
+  const handleEscape = useCallback(e => {
+    if (e.key === 'Escape') setSidebarOpen(false);
+  }, []);
+
+  // Единый useEffect для всех операций
+  useEffect(() => {
     // Инициализация
     updateFavoritesCount();
     updateHeaderHeight();
 
     // Слушатели событий
-    window.addEventListener('favoritesUpdated', handleFavoritesUpdate);
-    window.addEventListener('storage', handleFavoritesUpdate);
+    window.addEventListener('favoritesUpdated', updateFavoritesCount);
+    window.addEventListener('storage', updateFavoritesCount);
     window.addEventListener('resize', handleResize);
 
     if (sidebarOpen) {
@@ -71,13 +73,20 @@ const Header = () => {
 
     // Cleanup
     return () => {
-      window.removeEventListener('favoritesUpdated', handleFavoritesUpdate);
-      window.removeEventListener('storage', handleFavoritesUpdate);
+      window.removeEventListener('favoritesUpdated', updateFavoritesCount);
+      window.removeEventListener('storage', updateFavoritesCount);
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [sidebarOpen]);
+  }, [
+    sidebarOpen,
+    updateFavoritesCount,
+    updateHeaderHeight,
+    handleResize,
+    handleClickOutside,
+    handleEscape,
+  ]);
 
   return (
     <>

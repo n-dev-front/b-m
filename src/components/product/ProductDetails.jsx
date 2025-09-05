@@ -1,28 +1,105 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 
-import { Modal, ModalProduct } from '@/components/ui';
-import { fakeProducts } from '@/utils/fakeProducts';
+import { Modal, ModalProduct, ProductCard, ProductCardSkeleton } from '@/components/ui';
+import { useProducts } from '@/hooks/useProducts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FaTelegramPlane, FaTimes } from 'react-icons/fa';
 import { IoHeartOutline, IoHeart } from 'react-icons/io5';
+import { useSelector } from 'react-redux';
 
 import styles from './ProductDetails.module.scss';
-
-// мок-данные
 
 export default function ProductDetails({ productId }) {
   const router = useRouter();
   const [isFavorite, setIsFavorite] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const sliderRef = useRef(null);
 
-  const product = useMemo(() => {
-    const idNum = Number(productId);
-    return fakeProducts.find(p => Number(p.id) === idNum);
-  }, [productId]);
+  // Используем хук для работы с продуктами
+  const {
+    current,
+    similar,
+    fetchProductById,
+    fetchSimilarProducts,
+    loadMoreSimilar,
+    byCategory,
+    fetchProductsByCategory,
+  } = useProducts();
+
+  // Получаем данные пользователя для API
+  const { user: authUser, isAuth } = useSelector(state => state.auth);
+
+  // ЕДИНСТВЕННЫЙ useEffect для загрузки товара, похожих и фолбэков
+  useEffect(() => {
+    if (!productId) return;
+
+    // 1) Определяем user/visitor
+    let kind = 'visitor';
+    let kindId = localStorage.getItem('visitorId');
+    if (isAuth && authUser?.id) {
+      kind = 'user';
+      kindId = authUser.id;
+    } else if (!kindId) {
+      kindId = `visitor_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      localStorage.setItem('visitorId', kindId);
+    }
+
+    // 2) Загружаем продукт, если ещё не загружен или открылся другой продукт
+    if (!current.product || current.product.id !== Number(productId)) {
+      fetchProductById({ productId, kind, kindId });
+      return; // подождём загрузки продукта, следующий запуск эффекта обработает остальное
+    }
+
+    // Сброс активной картинки при смене товара
+    setActiveImageIdx(0);
+
+    // 3) Загружаем похожие для текущего товара
+    fetchSimilarProducts({ productId, kind, kindId, page: 1, limit: 8 });
+
+    // 4) Фолбэк: та же категория
+    const categoryId = current.product.categoryId || null;
+    if (categoryId && (byCategory.products.length === 0 || byCategory.categoryId !== categoryId)) {
+      fetchProductsByCategory({ categoryId, page: 1, limit: 12 });
+    }
+  }, [
+    productId,
+    isAuth,
+    authUser?.id,
+    current.product,
+    byCategory.categoryId,
+    byCategory.products,
+    fetchProductById,
+    fetchSimilarProducts,
+    fetchProductsByCategory,
+  ]);
+
+  // Фолбэк: если с бэка пришло 0 похожих товаров, подгружаем товары этой же категории
+  useEffect(() => {
+    if (current.product && Array.isArray(similar.products) && similar.products.length === 0) {
+      const categoryId = current.product.categoryId || null;
+      if (categoryId) {
+        // если в сторах нет нужной категории или она не совпадает — запрашиваем
+        if (byCategory.products.length === 0 || byCategory.categoryId !== categoryId) {
+          fetchProductsByCategory({ categoryId, page: 1, limit: 12 });
+        }
+      }
+    }
+  }, [
+    current.product,
+    similar.products,
+    byCategory.products.length,
+    byCategory.categoryId,
+    fetchProductsByCategory,
+  ]);
+
+  // Убираем показ рекомендованных в блоке "Похожие товары", только та же категория
+
+  const product = current.product;
 
   // Проверяем, есть ли товар в избранном при загрузке
   useEffect(() => {
@@ -32,8 +109,8 @@ export default function ProductDetails({ productId }) {
     }
   }, [product]);
 
-  // Функция для добавления/удаления из избранного
-  const toggleFavorite = () => {
+  // Оптимизируем функции с useCallback
+  const toggleFavorite = useCallback(() => {
     if (!product) return;
 
     const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
@@ -52,32 +129,64 @@ export default function ProductDetails({ productId }) {
 
     // Уведомляем другие компоненты об изменении избранного
     window.dispatchEvent(new Event('favoritesUpdated'));
-  };
+  }, [product, isFavorite]);
 
   // Функция для открытия модалки заявки
-  const handleLeaveApplication = () => {
+  const handleLeaveApplication = useCallback(() => {
     setShowModal(true);
-  };
+  }, []);
 
   // Функция для подтверждения заявки
-  const handleConfirmApplication = () => {
+  const handleConfirmApplication = useCallback(() => {
     setShowModal(false);
     // Перенаправляем на страницу заявки
-    router.push(`/application?productId=${product.id}`);
-  };
+    router.push(`/application?productId=${product.id}`, { scroll: false });
+  }, [router, product]);
 
   // Функция для отмены заявки
-  const handleCancelApplication = () => {
+  const handleCancelApplication = useCallback(() => {
     setShowModal(false);
-  };
+  }, []);
 
+  // Показываем загрузку
+  if (current.isLoading) {
+    return (
+      <section className={styles.page}>
+        <div className={styles.loading}>
+          <div className={styles.loadingSpinner}></div>
+          <p>Загружаем товар...</p>
+        </div>
+      </section>
+    );
+  }
+
+  // Показываем ошибку
+  if (current.error) {
+    return (
+      <section className={styles.page}>
+        <div className={styles.notFound}>
+          <h1>Ошибка загрузки</h1>
+          <p>
+            {current.error.includes('404') || current.error.includes('не найден')
+              ? 'Товар не найден. Возможно, он был удален или еще не добавлен.'
+              : current.error}
+          </p>
+          <Link href="/" className={styles.backBtn} prefetch={true}>
+            На главную
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  // Показываем "не найдено"
   if (!product) {
     return (
       <section className={styles.page}>
         <div className={styles.notFound}>
           <h1>Товар не найден</h1>
           <p>Возможно, он был удалён или ещё не добавлен.</p>
-          <Link href="/" className={styles.backBtn}>
+          <Link href="/" className={styles.backBtn} prefetch={true}>
             На главную
           </Link>
         </div>
@@ -96,14 +205,16 @@ export default function ProductDetails({ productId }) {
     category,
   } = product;
 
-  const mainImage = images[0];
+  const mainImage = images[activeImageIdx] || images[0];
 
   return (
     <section className={styles.page}>
       <nav className={styles.breadcrumbs} aria-label="Хлебные крошки">
-        <Link href="/">Главная</Link>
+        <Link href="/" prefetch={true}>
+          Главная
+        </Link>
         <span>›</span>
-        <Link href={`/?category=${encodeURIComponent(category || 'Все')}`}>
+        <Link href={`/?category=${encodeURIComponent(category || 'Все')}`} prefetch={true}>
           {category || 'Категория'}
         </Link>
         <span>›</span>
@@ -114,21 +225,68 @@ export default function ProductDetails({ productId }) {
         {/* Галерея */}
         <div className={styles.gallery}>
           <div className={styles.mainImage}>
-            {mainImage && (
-              <Image
-                src={mainImage}
-                alt={name}
-                fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                priority
-              />
-            )}
+            <div
+              className={styles.slider}
+              ref={sliderRef}
+              onScroll={e => {
+                const slider = e.target;
+                const slideWidth = slider.clientWidth;
+                const scrollLeft = slider.scrollLeft;
+                const newActiveIndex = Math.round(scrollLeft / slideWidth);
+                if (newActiveIndex !== activeImageIdx) {
+                  setActiveImageIdx(newActiveIndex);
+                }
+              }}
+            >
+              {(images.length ? images : [mainImage]).map((src, idx) => (
+                <div key={`${src}-${idx}`} className={styles.slide}>
+                  {src && (
+                    <Image
+                      src={src}
+                      alt={`${name} — фото ${idx + 1}`}
+                      fill
+                      sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, 480px"
+                      priority={idx === 0}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      draggable={false}
+                      quality={70}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
 
           {images.length > 1 && (
             <div className={styles.thumbs}>
               {images.slice(0, 6).map((src, i) => (
-                <div key={`${src}-${i}`} className={styles.thumb}>
+                <div
+                  key={`${src}-${i}`}
+                  className={`${styles.thumb} ${activeImageIdx === i ? styles.active : ''}`}
+                  onClick={() => {
+                    setActiveImageIdx(i);
+                    const el = sliderRef.current;
+                    if (el) {
+                      const slideWidth = el.clientWidth;
+                      el.scrollTo({ left: i * slideWidth }); // мгновенно, без плавности
+                    }
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveImageIdx(i);
+                      const el = sliderRef.current;
+                      if (el) {
+                        const slideWidth = el.clientWidth;
+                        el.scrollTo({ left: i * slideWidth });
+                      }
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Показать фото ${i + 1}`}
+                >
                   <Image src={src} alt={`${name} — фото ${i + 1}`} fill sizes="96px" />
                 </div>
               ))}
@@ -205,6 +363,74 @@ export default function ProductDetails({ productId }) {
           <li>Поддержка оптовых закупок</li>
         </ul>
       </div>
+
+      {/* Похожие товары */}
+      <div className={styles.similarProducts}>
+        <h2>Похожие товары</h2>
+        <div className={styles.similarGrid}>
+          {(() => {
+            const primary = Array.isArray(similar.products) ? similar.products : [];
+
+            // Текущая категория
+            const currentCategoryId = product.categoryId ?? null;
+            const currentCategoryName = (
+              typeof product.category === 'string' ? product.category : ''
+            )?.toLowerCase();
+
+            // Падение на категорию из стора — строго та же categoryId
+            const fallbackCategory = (byCategory.products || []).filter(
+              p =>
+                p.id !== product.id &&
+                ((currentCategoryId != null && p.categoryId === currentCategoryId) ||
+                  currentCategoryId == null),
+            );
+
+            const items = primary.length > 0 ? primary : fallbackCategory;
+
+            if (items.length > 0) {
+              return items
+                .slice(0, 8)
+                .map((it, idx) => <ProductCard key={`${it.id}-${idx}`} product={it} />);
+            }
+            // Если загрузки нет и ничего не нашли — показываем пустое состояние вместо бесконечного скелетона
+            const isLoadingSomething = similar.isLoading;
+            if (!isLoadingSomething) {
+              return (
+                <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#6b7280' }}>
+                  Нет похожих товаров
+                </div>
+              );
+            }
+            return Array.from({ length: 4 }).map((_, idx) => (
+              <ProductCardSkeleton key={`similar-skeleton-${idx}`} />
+            ));
+          })()}
+        </div>
+
+        {similar.products.length > 0 && similar.hasMore && (
+          <div className={styles.loadMoreContainer}>
+            <button
+              className={styles.loadMoreButton}
+              onClick={loadMoreSimilar}
+              disabled={similar.isLoading}
+            >
+              {similar.isLoading ? 'Загрузка...' : 'Показать еще похожих товаров'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Скелетоны для похожих товаров во время загрузки */}
+      {similar.isLoading && similar.products.length === 0 && (
+        <div className={styles.similarProducts}>
+          <h2>Похожие товары</h2>
+          <div className={styles.similarGrid}>
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <ProductCardSkeleton key={`similar-skeleton-${idx}`} />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Модалка подтверждения заявки */}
       <Modal

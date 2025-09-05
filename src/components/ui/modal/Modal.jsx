@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
 
 import { FaTimes } from 'react-icons/fa';
 
@@ -19,14 +19,32 @@ const Modal = ({
   cancelIcon,
   size = 'medium', // small, medium, large
 }) => {
-  // Закрытие по Escape
-  useEffect(() => {
-    const handleEscape = e => {
+  // Оптимизируем обработчики с useCallback
+  const handleEscape = useCallback(
+    e => {
       if (e.key === 'Escape' && isOpen) {
         onClose();
       }
-    };
+    },
+    [isOpen, onClose],
+  );
 
+  const handleConfirm = useCallback(() => {
+    if (onConfirm) {
+      onConfirm();
+    }
+    onClose();
+  }, [onConfirm, onClose]);
+
+  const handleCancel = useCallback(() => {
+    if (onCancel) {
+      onCancel();
+    }
+    onClose();
+  }, [onCancel, onClose]);
+
+  // Закрытие по Escape
+  useEffect(() => {
     if (isOpen) {
       document.addEventListener('keydown', handleEscape);
       document.body.style.overflow = 'hidden';
@@ -36,23 +54,9 @@ const Modal = ({
       document.removeEventListener('keydown', handleEscape);
       document.body.style.overflow = '';
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, handleEscape]);
 
   if (!isOpen) return null;
-
-  const handleConfirm = () => {
-    if (onConfirm) {
-      onConfirm();
-    }
-    onClose();
-  };
-
-  const handleCancel = () => {
-    if (onCancel) {
-      onCancel();
-    }
-    onClose();
-  };
 
   return (
     <div
