@@ -495,10 +495,10 @@ export default function BecomeSellerModal({ isOpen, onClose, userPhone }) {
 
             <button
               onClick={handleSubmit}
-              disabled={becomeSellerState.isLoading}
+              disabled={becomeSellerState?.isLoading}
               className={styles.submitBtn}
             >
-              {becomeSellerState.isLoading ? 'Обработка...' : '📤 Отправить заявку'}
+              {becomeSellerState?.isLoading ? 'Обработка...' : '📤 Отправить заявку'}
             </button>
           </div>
         )}

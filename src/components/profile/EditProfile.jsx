@@ -13,7 +13,7 @@ import {
   updateBuyerProfileThunk,
   updateBuyerNameThunk,
 } from '@/store/thunks/authThunks';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '@/utils/zodResolver';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -32,8 +32,16 @@ const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 
 // ✅ схема валидации
 const settingsSchema = z.object({
-  name: z.string().trim().min(2, 'Имя должно содержать минимум 2 символа'),
-  phone: z.string().regex(/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/, 'Формат: +996 XXX XXX XXX'),
+  name: z
+    .string({ required_error: 'Введите имя', invalid_type_error: 'Имя должно быть строкой' })
+    .trim()
+    .min(2, 'Имя должно содержать минимум 2 символа'),
+  phone: z
+    .string({
+      required_error: 'Введите номер телефона',
+      invalid_type_error: 'Номер телефона должен быть строкой',
+    })
+    .regex(/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/, 'Формат: +996 XXX XXX XXX'),
   code: z.string().optional(), // требуем в onSubmit при изменении номера
 });
 
@@ -58,6 +66,16 @@ export default function EditProfile() {
   const { handleSubmit, watch, setError, clearErrors, setValue } = methods;
   const phone = watch('phone');
 
+  // Обновляем значения формы при изменении user
+  useEffect(() => {
+    if (user) {
+      setValue('name', user.name || '');
+      setValue('phone', user.phone || '');
+      setValue('code', '');
+      originalPhoneRef.current = user.phone || '';
+    }
+  }, [user, setValue]);
+
   // --------- state ----------
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(user?.profilePhoto || '');
@@ -65,9 +83,10 @@ export default function EditProfile() {
   const [codeRequested, setCodeRequested] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false); // Убираем задержку скелетона
   const fileInputRef = useRef(null);
-  const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [allowPhoneEdit, setAllowPhoneEdit] = useState(false);
+  const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(null);
+  const phoneInputRef = useRef(null);
 
   // Единый useEffect для cleanup и таймера
   useEffect(() => {
@@ -153,31 +172,50 @@ export default function EditProfile() {
     }
   }, [phoneChanged, phoneValid, setError]);
 
+  // Обработчики модалки
+  const handlePhoneModalConfirm = useCallback(() => {
+    setAllowPhoneEdit(true);
+    setShowPhoneModal(false);
+    // Фокусируемся на поле номера
+    setTimeout(() => {
+      phoneInputRef.current?.focus();
+    }, 100);
+  }, []);
+
+  const handlePhoneModalCancel = useCallback(async () => {
+    setAllowPhoneEdit(false);
+    setShowPhoneModal(false);
+    setValue('phone', user.phone);
+    setValue('code', '');
+
+    // Сохраняем только имя и фото
+    if (pendingSubmit) {
+      try {
+        if (avatarFile) {
+          await dispatch(uploadProfilePhotoThunk(avatarFile))
+            .unwrap()
+            .then(uploadRes => {
+              dispatch(updateUserProfilePhotoThunk({ profilePhoto: uploadRes }));
+            });
+        }
+        if (userId) {
+          await dispatch(updateBuyerNameThunk({ id: userId, name: pendingSubmit.name })).unwrap();
+          await dispatch(getUserProfileThunk({ role, id: userId })).unwrap();
+          toast.success('Данные профиля обновлены');
+          router.push('/profile');
+        }
+      } catch (e) {
+        toast.error(e?.message || 'Не удалось сохранить');
+      }
+    }
+    setPendingSubmit(null);
+  }, [avatarFile, userId, role, dispatch, router, setValue, user.phone, pendingSubmit]);
+
   const onSubmit = useCallback(
     async data => {
-      // Если меняется только имя (номер не меняется и не разрешено редактирование номера)
-      if (!allowPhoneEdit && !phoneChanged) {
-        try {
-          if (avatarFile) {
-            await dispatch(uploadProfilePhotoThunk(avatarFile))
-              .unwrap()
-              .then(uploadRes => {
-                dispatch(updateUserProfilePhotoThunk({ profilePhoto: uploadRes }));
-              });
-          }
-          if (userId) {
-            await dispatch(updateBuyerNameThunk({ id: userId, name: data.name })).unwrap();
-            await dispatch(getUserProfileThunk({ role, id: userId })).unwrap();
-            toast.success('Данные профиля обновлены');
-            router.push('/profile');
-          }
-        } catch (e) {
-          toast.error(e?.message || 'Не удалось сохранить');
-        }
-        return;
-      }
-      // Если номер не менялся и не разрешено редактирование — спрашиваем про номер
-      if (!allowPhoneEdit && !phoneChanged) {
+      // Если меняется только имя или фото (номер не меняется)
+      if (!phoneChanged) {
+        // Показываем модалку с вопросом о смене номера
         setPendingSubmit(data);
         setShowPhoneModal(true);
         return;
@@ -336,10 +374,7 @@ export default function EditProfile() {
                 name="phone"
                 placeholder="+996 XXX XXX XXX"
                 id="phone"
-                readOnly={!allowPhoneEdit}
-                onFocus={() => {
-                  if (!allowPhoneEdit) setShowPhoneModal(true);
-                }}
+                ref={phoneInputRef}
               />
               <button
                 type="button"
@@ -361,7 +396,7 @@ export default function EditProfile() {
               </button>
             </div>
 
-            {allowPhoneEdit && phoneChanged && (
+            {codeRequested && phoneChanged && (
               <>
                 <label className={styles.label} htmlFor="code">
                   Код из SMS
@@ -389,17 +424,8 @@ export default function EditProfile() {
         title="Изменить номер телефона?"
         confirmText="Да"
         cancelText="Нет"
-        onConfirm={() => {
-          setAllowPhoneEdit(true);
-          setShowPhoneModal(false);
-        }}
-        onCancel={async () => {
-          setAllowPhoneEdit(false);
-          setShowPhoneModal(false);
-          setValue('phone', user.phone);
-          setValue('code', '');
-          setPendingSubmit(null);
-        }}
+        onConfirm={handlePhoneModalConfirm}
+        onCancel={handlePhoneModalCancel}
       >
         <p>
           Вы действительно хотите изменить номер телефона? Для этого потребуется подтверждение по

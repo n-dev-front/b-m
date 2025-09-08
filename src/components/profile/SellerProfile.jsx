@@ -247,7 +247,7 @@ export default function SellerProfile() {
                 </div>
               </div>
             ) : (
-              <h1 className={styles.name}>{user?.name || 'Продавец'}</h1>
+              <h1 className={styles.name}>{user?.name || authUser?.name || 'Продавец'}</h1>
             )}
           </div>
 
@@ -272,7 +272,7 @@ export default function SellerProfile() {
             ) : (
               <span className={styles.placeholder}>{user?.storeName || 'Магазин'}</span>
             )}
-            <span className={styles.phone}>{user?.phone || '+996'}</span>
+            <span className={styles.phone}>{user?.phone || authUser?.phone || '+996'}</span>
           </div>
         </div>
       </div>

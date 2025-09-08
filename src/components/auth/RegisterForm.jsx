@@ -8,7 +8,7 @@ import { ButtonSpinner } from '@/components/ui/spinner/ButtonSpinner';
 import RHFProvider from '@/provider/FormProvider';
 import { registerSchema } from '@/schemas/loginSchema';
 import { registerThunk } from '@/store/thunks/authThunks';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '@/utils/zodResolver';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -27,6 +27,12 @@ export default function RegisterForm() {
 
   const methods = useForm({
     resolver: zodResolver(registerSchema),
+    mode: 'onChange',
+    defaultValues: {
+      name: '',
+      phone: '',
+      password: '',
+    },
   });
 
   useEffect(() => {

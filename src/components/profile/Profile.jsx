@@ -154,10 +154,10 @@ export default function Profile() {
           </div>
 
           <div className={styles.meta}>
-            <div className={styles.name}>{user?.name || 'Пользователь'}</div>
+            <div className={styles.name}>{user?.name || authUser?.name || 'Пользователь'}</div>
             <div className={styles.sub}>
               <IoCallOutline size={16} />
-              <span>{user?.phone || '+996'}</span>
+              <span>{user?.phone || authUser?.phone || '+996'}</span>
             </div>
           </div>
 
@@ -192,12 +192,12 @@ export default function Profile() {
             <button
               onClick={handleBecomeSellerClick}
               className={`${styles.item} ${styles.becomeSellerBtn}`}
-              disabled={becomeSellerState.isLoading}
+              disabled={becomeSellerState?.isLoading}
             >
               <div className={styles.icon}>
                 <IoStorefrontOutline size={20} />
               </div>
-              <span>{becomeSellerState.isLoading ? 'Обработка...' : 'Стать продавцом'}</span>
+              <span>{becomeSellerState?.isLoading ? 'Обработка...' : 'Стать продавцом'}</span>
               <IoChevronForward className={styles.chev} size={18} />
             </button>
           </>
@@ -265,7 +265,7 @@ export default function Profile() {
       <BecomeSellerModal
         isOpen={becomeSellerModalOpen}
         onClose={() => setBecomeSellerModalOpen(false)}
-        userPhone={user?.phone}
+        userPhone={user?.phone || authUser?.phone}
       />
     </section>
   );

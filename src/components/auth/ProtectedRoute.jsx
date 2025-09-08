@@ -1,79 +1,72 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Loader } from '@/components/ui/spinner/Loader';
 import { AUTH_ROUTES, PUBLIC_ROUTES } from '@/constants/routes';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
 
+function matchesRoutePrefix(pathname, route) {
+  // Совпадение полного пути или префикса с границей сегмента
+  return pathname === route || pathname.startsWith(route + '/');
+}
+
 export default function ProtectedRoute({ children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const hasRedirected = useRef(false);
-  const redirectTimeout = useRef(null);
 
   const { token, isAuth } = useSelector(state => state.auth);
-
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    // Очищаем предыдущий таймаут
-    if (redirectTimeout.current) {
-      clearTimeout(redirectTimeout.current);
-    }
+  // Чтобы не вызывать router.replace многократно на одном и том же состоянии
+  const hasRedirectedRef = useRef(false);
+  // Кэш последнего состояния условий, чтобы не делать ничего лишнего между рендерами
+  const lastGuardKeyRef = useRef('');
 
-    // Проверяем маршруты сразу, без задержки
-    const isPublic = PUBLIC_ROUTES.some(route => pathname.startsWith(route));
-    const isAuthPage = AUTH_ROUTES.some(route => pathname.startsWith(route));
+  // Используем layout-эффект, чтобы убрать возможный "флэш" защищённого контента до редиректа.
+  // Это безопасно, т.к. компонент клиентский.
+  useLayoutEffect(() => {
+    const isPublic = PUBLIC_ROUTES.some(route => matchesRoutePrefix(pathname, route));
+    const isAuthPage = AUTH_ROUTES.some(route => matchesRoutePrefix(pathname, route));
     const isAuthenticated = Boolean(token && isAuth);
 
-    // Предотвращаем множественные редиректы
-    if (hasRedirected.current) {
-      setLoading(false);
+    // Сформируем ключ текущего состояния гардов, чтобы отфильтровать повторную работу эффекта
+    const guardKey = `${pathname}|${isAuthenticated}|${isPublic}|${isAuthPage}`;
+    if (lastGuardKeyRef.current === guardKey) {
+      // Состояние не изменилось — не трогаем loading
+      return;
+    }
+    lastGuardKeyRef.current = guardKey;
+
+    // По умолчанию показываем лоадер, пока решаем — редиректить или рендерить
+    setLoading(true);
+
+    // 1) Неавторизован и пытается зайти на защищённый маршрут -> в /register
+    if (!isAuthenticated && !isPublic) {
+      if (!hasRedirectedRef.current) {
+        hasRedirectedRef.current = true;
+        router.replace('/register', { scroll: false });
+      }
+      // Ждём навигацию — остаёмся в loading, НИЧЕГО не показываем
       return;
     }
 
-    // Если пользователь не аутентифицирован и находится на защищенной странице
-    if (!isAuthenticated && !isPublic) {
-      hasRedirected.current = true;
-      redirectTimeout.current = setTimeout(() => {
-        // Перенаправляем на регистрацию вместо логина
-        router.replace('/register', { scroll: false });
-      }, 100);
-    }
-    // Если пользователь аутентифицирован и находится на странице авторизации
-    else if (isAuthenticated && isAuthPage) {
-      hasRedirected.current = true;
-      redirectTimeout.current = setTimeout(() => {
+    // 2) Авторизован и находится на страницах логина/регистрации -> на главную
+    if (isAuthenticated && isAuthPage) {
+      if (!hasRedirectedRef.current) {
+        hasRedirectedRef.current = true;
         router.replace('/', { scroll: false });
-      }, 100);
-    }
-    // Если пользователь не аутентифицирован и находится на странице авторизации,
-    // не делаем редирект - позволяем ему остаться на странице входа
-    else if (!isAuthenticated && isAuthPage) {
-      // Ничего не делаем - пользователь может остаться на странице входа
+      }
+      // Ждём навигацию — остаёмся в loading
+      return;
     }
 
-    // Устанавливаем loading в false только после проверки всех условий
+    // 3) Разрешённый сценарий: можно рендерить контент
+    hasRedirectedRef.current = false;
     setLoading(false);
   }, [pathname, router, token, isAuth]);
 
-  // Сбрасываем флаг редиректа при изменении pathname
-  useEffect(() => {
-    hasRedirected.current = false;
-  }, [pathname]);
-
-  // Очищаем таймаут при размонтировании
-  useEffect(() => {
-    return () => {
-      if (redirectTimeout.current) {
-        clearTimeout(redirectTimeout.current);
-      }
-    };
-  }, []);
-
-  // Показываем лоадер только если еще загружаемся
   if (loading) {
     return <Loader />;
   }

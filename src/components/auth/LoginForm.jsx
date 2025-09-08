@@ -8,7 +8,7 @@ import { ButtonSpinner } from '@/components/ui/spinner/ButtonSpinner';
 import RHFProvider from '@/provider/FormProvider';
 import { loginSchema } from '@/schemas/loginSchema';
 import { loginThunk } from '@/store/thunks/authThunks';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '@/utils/zodResolver';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -28,6 +28,11 @@ export default function LoginForm() {
 
   const methods = useForm({
     resolver: zodResolver(loginSchema),
+    mode: 'onChange',
+    defaultValues: {
+      phone: '',
+      password: '',
+    },
   });
 
   useEffect(() => {
