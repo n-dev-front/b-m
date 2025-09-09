@@ -8,8 +8,8 @@ import { useCategories } from '@/hooks/useCategories';
 import { useProducts } from '@/hooks/useProducts';
 import {
   updateFormData,
-  setImages,
-  setSelectedCategory,
+  setImages as setImagesAction,
+  setSelectedCategory as setSelectedCategoryAction,
   clearForm,
   resetFormDirty,
 } from '@/store/addProductFormSlice/addProductFormSlice';
@@ -187,7 +187,7 @@ export default function AddProductModal({
     const updatedImages = [...images, ...newImages];
     setImages(updatedImages);
     setImageFiles(prev => [...prev, ...newFiles]);
-    dispatch(setImages(updatedImages));
+    dispatch(setImagesAction(updatedImages));
     e.target.value = '';
   };
 
@@ -203,7 +203,7 @@ export default function AddProductModal({
       newFiles.splice(index, 1);
       return newFiles;
     });
-    dispatch(setImages(newImages));
+    dispatch(setImagesAction(newImages));
   };
 
   // Обработчик выбора категории
@@ -211,7 +211,7 @@ export default function AddProductModal({
     setSelectedCategory(category);
     setValue('categoryId', category.id);
     setShowCategorySelector(false);
-    dispatch(setSelectedCategory(category));
+    dispatch(setSelectedCategoryAction(category));
   };
 
   // Обработчики для полей формы
