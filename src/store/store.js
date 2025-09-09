@@ -2,9 +2,11 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { persistReducer, persistStore } from 'redux-persist';
 import storage from 'redux-persist/lib/storage'; // ❗ это нужно вместо `localStorage`
 
+import addProductFormSlice from './addProductFormSlice/addProductFormSlice';
+import categorySlice from './categorySlice/categorySlice';
 import userProfileSlice from './pofileSlice/userProfileSlice';
 import productSlice from './productSlice/productSlice';
-import registerSlice, { authMiddleware } from './registerSlice/registerSlice';
+import registerSlice from './registerSlice/registerSlice';
 import sellerSlice from './sellerSlice/sellerSlice';
 
 const rootReducer = combineReducers({
@@ -12,12 +14,14 @@ const rootReducer = combineReducers({
   [userProfileSlice.name]: userProfileSlice.reducer,
   [productSlice.name]: productSlice.reducer,
   [sellerSlice.name]: sellerSlice.reducer,
+  [categorySlice.name]: categorySlice.reducer,
+  [addProductFormSlice.name]: addProductFormSlice.reducer,
 });
 
 const persistConfig = {
   key: 'root',
   storage, // ✅ это import from 'redux-persist/lib/storage'
-  whitelist: [registerSlice.name, userProfileSlice.name],
+  whitelist: [registerSlice.name, userProfileSlice.name, addProductFormSlice.name],
   debug: process.env.NODE_ENV === 'development',
   blackList: [], // если нужно исключить какие-то редьюсеры из персистирования
 };
@@ -29,7 +33,7 @@ export const store = configureStore({
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({
       serializableCheck: false,
-    }).concat(authMiddleware),
+    }),
 });
 
 export const persistor = persistStore(store);

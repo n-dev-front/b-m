@@ -1,4 +1,4 @@
-import { resetProfile } from '@/store/pofileSlice/userProfileSlice';
+// import { resetProfile } from '@/store/pofileSlice/userProfileSlice'; // Убрано для избежания циклов
 import { loginThunk, registerThunk } from '@/store/thunks/authThunks';
 import { becomeSellerThunk } from '@/store/thunks/sellerThunks';
 import { createSlice } from '@reduxjs/toolkit';
@@ -100,17 +100,8 @@ const registerSlice = createSlice({
   },
 });
 
-// Middleware для автоматической очистки профиля при выходе
-export const authMiddleware = store => next => action => {
-  const result = next(action);
-
-  if (action.type === 'auth/logout') {
-    // Автоматически очищаем профиль при выходе
-    store.dispatch(resetProfile());
-  }
-
-  return result;
-};
+// Убираем middleware, чтобы избежать бесконечных циклов
+// Очистка профиля будет происходить в компонентах при необходимости
 
 export const { logout } = registerSlice.actions;
 export default registerSlice;

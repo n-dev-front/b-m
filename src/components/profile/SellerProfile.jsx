@@ -4,6 +4,7 @@ import { useRef, useState, useEffect } from 'react';
 
 import { logout } from '@/store/registerSlice/registerSlice';
 import { getUserProfileThunk, uploadProfilePhotoThunk } from '@/store/thunks/authThunks';
+import { getMyProductsThunk } from '@/store/thunks/productThunks';
 import {
   updateSellerProfileThunk,
   updateSellerPhotoThunk,
@@ -34,8 +35,12 @@ import {
   IoShieldCheckmarkOutline,
   IoCheckmarkOutline,
   IoRefreshOutline,
+  IoImageOutline,
 } from 'react-icons/io5';
 import { useSelector, useDispatch } from 'react-redux';
+
+import AddProductModal from '../seller/AddProductModal';
+import CategorySelector from '../seller/CategorySelector';
 
 import styles from './SellerProfile.module.scss';
 
@@ -44,6 +49,10 @@ export default function SellerProfile() {
   const dispatch = useDispatch();
   const { profile: user, isLoading, error, link } = useSelector(state => state.userProfile);
   const { user: authUser, role, isAuth } = useSelector(state => state.auth);
+  const { myProducts } = useSelector(state => state.products);
+
+  // Логируем данные для отладки
+  console.log('myProducts:', myProducts);
 
   const [activeTab, setActiveTab] = useState('products'); // 'products' или 'applications'
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -51,6 +60,9 @@ export default function SellerProfile() {
   const [editingField, setEditingField] = useState(null);
   const [editValue, setEditValue] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [addProductModalOpen, setAddProductModalOpen] = useState(false);
+  const [showCategorySelector, setShowCategorySelector] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState(null);
 
   const userId = authUser?.id;
 
@@ -59,6 +71,8 @@ export default function SellerProfile() {
     const updateProfileData = () => {
       if (isAuth && authUser?.id) {
         dispatch(getSellerPublicProfileThunk(authUser.id));
+        // Загружаем товары продавца
+        dispatch(getMyProductsThunk({ page: 1, limit: 20 }));
       }
     };
 
@@ -187,6 +201,26 @@ export default function SellerProfile() {
     return null;
   }
 
+  // Обработчик выбора категории
+  const handleCategorySelect = category => {
+    console.log('Выбрана категория:', category);
+    setSelectedCategory(category);
+    setShowCategorySelector(false);
+    setAddProductModalOpen(true);
+  };
+
+  // Обработчик возврата к выбору категории
+  const handleBackToCategory = () => {
+    setAddProductModalOpen(false);
+    setShowCategorySelector(true);
+  };
+
+  // Обработчик создания товара
+  const handleProductCreated = () => {
+    // Обновляем список товаров после создания
+    dispatch(getMyProductsThunk({ page: 1, limit: 20 }));
+  };
+
   // Показываем loader только если загружаемся и нет данных
   if (isLoading && !user) {
     return (
@@ -281,7 +315,7 @@ export default function SellerProfile() {
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
           <IoBagHandleOutline size={24} />
-          <span className={styles.statNumber}>{user?.productCount || 0}</span>
+          <span className={styles.statNumber}>{myProducts.products?.length || 0}</span>
           <span className={styles.statLabel}>Товаров</span>
         </div>
 
@@ -305,7 +339,11 @@ export default function SellerProfile() {
           <span>Социальные сети</span>
         </button>
         <div className={styles.socialActions}>
-          <button className={styles.addBtn}>
+          <button
+            className={styles.addBtn}
+            onClick={() => setShowCategorySelector(true)}
+            title="Добавить товар"
+          >
             <IoAddOutline size={20} />
           </button>
           <div
@@ -371,7 +409,51 @@ export default function SellerProfile() {
         <div className={styles.tabContent}>
           {activeTab === 'products' && (
             <div className={styles.productsTab}>
-              <p className={styles.emptyState}>Продуктов пока нет</p>
+              {myProducts.isLoading ? (
+                <div className={styles.loadingState}>
+                  <div className={styles.spinner}></div>
+                  <p>Загрузка товаров...</p>
+                </div>
+              ) : myProducts.products.length > 0 ? (
+                <div className={styles.productsList}>
+                  {myProducts.products.map(product => (
+                    <div key={product.id} className={styles.productItem}>
+                      <div className={styles.productImage}>
+                        {product.images && product.images.length > 0 ? (
+                          <Image
+                            src={product.images[0]}
+                            alt={product.name}
+                            width={100}
+                            height={100}
+                            style={{ objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <div className={styles.noImage}>
+                            <IoImageOutline size={24} />
+                          </div>
+                        )}
+                      </div>
+                      <div className={styles.productInfo}>
+                        <h3 className={styles.productName}>{product.name}</h3>
+                        <p className={styles.productDescription}>{product.description}</p>
+                        <div className={styles.productPrices}>
+                          <span className={styles.wholesalePrice}>
+                            Опт: {product.wholesalePrice} сом
+                          </span>
+                          <span className={styles.unitPrice}>Розн: {product.unitPrice} сом</span>
+                        </div>
+                        <div className={styles.productStats}>
+                          <span>Просмотры: {product.visitsCount || 0}</span>
+                          <span>Клики: {product.clicksCount || 0}</span>
+                          <span>Избранное: {product.favoritesCount || 0}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.emptyState}>Продуктов пока нет</p>
+              )}
             </div>
           )}
 
@@ -412,6 +494,24 @@ export default function SellerProfile() {
           </div>
         </div>
       )}
+
+      {/* Селектор категорий */}
+      {showCategorySelector && (
+        <CategorySelector
+          selectedCategoryId={selectedCategory?.id}
+          onCategorySelect={handleCategorySelect}
+          onClose={() => setShowCategorySelector(false)}
+        />
+      )}
+
+      {/* Модал добавления товара */}
+      <AddProductModal
+        isOpen={addProductModalOpen}
+        onClose={() => setAddProductModalOpen(false)}
+        selectedCategory={selectedCategory}
+        onBackToCategory={handleBackToCategory}
+        onProductCreated={handleProductCreated}
+      />
     </section>
   );
 }

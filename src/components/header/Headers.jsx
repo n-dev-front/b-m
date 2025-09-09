@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 
+import { useCategoryContext } from '@/contexts/CategoryContext';
 import Link from 'next/link';
 import { FaBars, FaTimes, FaSearch } from 'react-icons/fa';
 import { IoPersonOutline, IoHeartOutline } from 'react-icons/io5';
@@ -19,6 +20,7 @@ const Header = () => {
   const headerRef = useRef(null);
 
   const { isAuth, user } = useSelector(state => state.auth);
+  const { onCategorySelect } = useCategoryContext();
 
   // Оптимизируем функции с useCallback
   const updateFavoritesCount = useCallback(() => {
@@ -161,7 +163,11 @@ const Header = () => {
       </header>
 
       {/* Сайдбар */}
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onCategorySelect={onCategorySelect}
+      />
     </>
   );
 };

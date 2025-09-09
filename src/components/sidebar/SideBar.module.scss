@@ -54,6 +54,16 @@
   }
 }
 
+.categoryItemActive {
+  background: #8306f7 !important;
+  color: #fff !important;
+
+  &:hover {
+    background: #6b05c7 !important;
+    color: #fff !important;
+  }
+}
+
 .iconWrapper {
   width: 24px;
   height: 24px;

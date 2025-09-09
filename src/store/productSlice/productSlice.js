@@ -301,21 +301,31 @@ const productSlice = createSlice({
         state.byCategory.error = null;
       })
       .addCase(getProductsByCategoryThunk.fulfilled, (state, action) => {
-        const { products, category, page, limit, hasMore } = action.payload;
+        console.log('getProductsByCategoryThunk.fulfilled payload:', action.payload);
+        const { products, categoryId, page, limit, hasMore } = action.payload;
+        console.log('Extracted from payload:', { products, categoryId, page, limit, hasMore });
         state.byCategory.isLoading = false;
 
         // Если это первая страница или другая категория, заменяем продукты
-        if (page === 1 || state.byCategory.categoryId !== category) {
+        if (page === 1 || state.byCategory.categoryId !== categoryId) {
           state.byCategory.products = products;
+          console.log('Set byCategory.products to:', products);
         } else {
           // Иначе добавляем к существующим
           state.byCategory.products = [...state.byCategory.products, ...products];
+          console.log('Added to byCategory.products:', state.byCategory.products);
         }
 
-        state.byCategory.categoryId = category;
+        state.byCategory.categoryId = categoryId;
         state.byCategory.page = page;
         state.byCategory.limit = limit;
         state.byCategory.hasMore = hasMore;
+
+        console.log('Final byCategory state:', {
+          categoryId: state.byCategory.categoryId,
+          products: state.byCategory.products,
+          productsLength: state.byCategory.products?.length,
+        });
       })
       .addCase(getProductsByCategoryThunk.rejected, (state, action) => {
         state.byCategory.isLoading = false;

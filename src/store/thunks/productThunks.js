@@ -80,20 +80,28 @@ export const getProductsByCategoryThunk = createAsyncThunk(
   'products/getByCategory',
   async ({ categoryId, page = 1, limit = 20 }, { rejectWithValue }) => {
     try {
+      console.log('getProductsByCategoryThunk called with:', { categoryId, page, limit });
+
       const params = new URLSearchParams();
       params.append('page', page);
       params.append('limit', limit);
 
-      const { data } = await axiosInstance.get(
-        `/products/category/${categoryId}?${params.toString()}`,
-      );
+      const url = `/products/category/${categoryId}?${params.toString()}`;
+      console.log('Making request to:', url);
+
+      const { data } = await axiosInstance.get(url);
+      console.log('getProductsByCategoryThunk response:', data);
+
+      // API возвращает объект с полем products, извлекаем его
+      const products = data.products || data;
+      console.log('Extracted products:', products);
 
       return {
-        products: data,
+        products: products,
         categoryId,
         page,
         limit,
-        hasMore: data.length === limit,
+        hasMore: products.length === limit,
       };
     } catch (err) {
       return rejectWithValue(
@@ -178,29 +186,6 @@ export const getSellerProductsThunk = createAsyncThunk(
       };
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Ошибка получения продуктов продавца');
-    }
-  },
-);
-
-// Получение моих продуктов (для продавца)
-export const getMyProductsThunk = createAsyncThunk(
-  'products/getMyProducts',
-  async ({ page = 1, limit = 20 }, { rejectWithValue }) => {
-    try {
-      const params = new URLSearchParams();
-      params.append('page', page);
-      params.append('limit', limit);
-
-      const { data } = await axiosInstance.get(`/product-profile?${params.toString()}`);
-
-      return {
-        products: data,
-        page,
-        limit,
-        hasMore: data.length === limit,
-      };
-    } catch (err) {
-      return rejectWithValue(err.response?.data?.message || 'Ошибка получения моих продуктов');
     }
   },
 );
@@ -290,6 +275,49 @@ export const getProductOwnerThunk = createAsyncThunk(
       };
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Ошибка получения товаров продавца');
+    }
+  },
+);
+
+// Получение моих товаров (текущего пользователя)
+export const getMyProductsThunk = createAsyncThunk(
+  'products/getMyProducts',
+  async ({ page = 1, limit = 20 } = {}, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+
+      const { data } = await axiosInstance.get(`/product-profile?${params.toString()}`);
+
+      return {
+        products: data.products || [],
+        totalProducts: data.totalProducts || 0,
+        page,
+        limit,
+        hasMore: (data.products || []).length === limit,
+      };
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения моих товаров');
+    }
+  },
+);
+
+// Загрузка изображений на AWS S3
+export const AWSS3Thunk = createAsyncThunk(
+  'products/uploadToS3',
+  async (uploadData, { rejectWithValue }) => {
+    try {
+      const formData = new FormData();
+      formData.append('images', uploadData.file, uploadData.name);
+
+      const response = await axiosInstance.post('/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      return { urls: response.data };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Ошибка загрузки изображения');
     }
   },
 );

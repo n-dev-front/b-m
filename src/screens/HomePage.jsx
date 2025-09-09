@@ -3,6 +3,8 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 
 import CategoriesScroll from '@/components/categories/CategoriesScroll';
 import { ProductCard, ProductCardSkeleton } from '@/components/ui';
+import { useCategoryContext } from '@/contexts/CategoryContext';
+import { useCategories } from '@/hooks/useCategories';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useProducts } from '@/hooks/useProducts';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -14,10 +16,17 @@ export const HomePages = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState('Все');
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
 
   // Получаем данные пользователя из Redux
   const { user, isAuth } = useSelector(state => state.auth);
+
+  // Получаем категории
+  const { rootCategories } = useCategories();
+
+  // Получаем контекст для управления категориями
+  const { registerCategoryHandler, unregisterCategoryHandler } = useCategoryContext();
 
   // Используем хук для работы с продуктами
   const {
@@ -46,10 +55,24 @@ export const HomePages = () => {
 
   // Мемоизируем отфильтрованные продукты для оптимизации производительности
   const filteredProducts = useMemo(() => {
+    console.log('filteredProducts calculation:', {
+      selectedCategory,
+      recommendedProducts: recommended?.products?.length,
+      byCategoryProducts: byCategory.products?.length,
+      byCategoryProductsArray: byCategory.products,
+      byCategoryProductsType: typeof byCategory.products,
+      byCategoryProductsIsArray: Array.isArray(byCategory.products),
+    });
+
     if (selectedCategory === 'Все') {
-      return recommended?.products || [];
+      const result = recommended?.products || [];
+      console.log('Returning recommended products:', result);
+      return result;
     }
-    return byCategory.products;
+
+    const result = Array.isArray(byCategory.products) ? byCategory.products : [];
+    console.log('Returning byCategory products:', result);
+    return result;
   }, [selectedCategory, recommended?.products, byCategory.products]);
 
   // Получаем visitorId для использования в других функциях
@@ -64,22 +87,38 @@ export const HomePages = () => {
 
   // ЕДИНСТВЕННЫЙ useEffect для всех загрузок данных
   useEffect(() => {
+    console.log('HomePage useEffect triggered:', {
+      selectedCategory,
+      selectedCategoryId,
+      byCategoryCategoryId: byCategory.categoryId,
+      byCategoryProducts: byCategory.products?.length,
+      recommendedProducts: recommended?.products?.length,
+    });
+
     if (selectedCategory === 'Все') {
       // Загружаем рекомендованные товары для главной страницы
       if (!recommended?.products || recommended.products.length === 0) {
         const userId = user?.id;
         const visitorId = userId ? null : getVisitorId();
+        console.log('Fetching recommended products:', { userId, visitorId });
         fetchRecommendedProducts({ userId, visitorId, page: 1, limit: 20 });
       }
     } else {
       // Загружаем товары по категории
-      if (byCategory.categoryId !== selectedCategory) {
-        fetchProductsByCategory({ categoryId: selectedCategory, page: 1, limit: 20 });
+      if (selectedCategoryId) {
+        console.log('Fetching products by category:', {
+          categoryId: selectedCategoryId,
+          currentByCategoryId: byCategory.categoryId,
+          shouldFetch: byCategory.categoryId !== selectedCategoryId,
+        });
+        fetchProductsByCategory({ categoryId: selectedCategoryId, page: 1, limit: 20 });
       }
     }
   }, [
     selectedCategory,
+    selectedCategoryId,
     recommended?.products,
+    byCategory.products?.length,
     byCategory.categoryId,
     fetchRecommendedProducts,
     fetchProductsByCategory,
@@ -117,18 +156,41 @@ export const HomePages = () => {
 
   // Обработчик выбора категории с оптимизированной навигацией
   const handleCategorySelect = useCallback(
-    async category => {
-      setSelectedCategory(category);
+    async categoryName => {
+      console.log('handleCategorySelect called with:', categoryName);
+      setSelectedCategory(categoryName);
 
-      // Используем replace для быстрой навигации без добавления в историю браузера
-      if (category === 'Все') {
+      if (categoryName === 'Все') {
+        setSelectedCategoryId(null);
         router.replace('/', { scroll: false });
       } else {
-        router.replace(`/?category=${encodeURIComponent(category)}`, { scroll: false });
+        // Находим ID категории по названию
+        const category = rootCategories.find(cat => cat.name === categoryName);
+        console.log('Found category:', category);
+        if (category) {
+          setSelectedCategoryId(category.id);
+          router.replace(`/?category=${encodeURIComponent(categoryName)}`, { scroll: false });
+        } else {
+          console.error(
+            'Category not found:',
+            categoryName,
+            'Available categories:',
+            rootCategories,
+          );
+        }
       }
     },
-    [router],
+    [router, rootCategories],
   );
+
+  // Регистрируем обработчик в контексте при монтировании компонента
+  useEffect(() => {
+    registerCategoryHandler(handleCategorySelect);
+
+    return () => {
+      unregisterCategoryHandler();
+    };
+  }, [handleCategorySelect, registerCategoryHandler, unregisterCategoryHandler]);
 
   return (
     <div className={styles.homePage}>

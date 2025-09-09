@@ -380,12 +380,15 @@ export default function ProductDetails({ productId }) {
             const currentCategoryId = product.categoryId ?? null;
 
             // Фолбэк по категории
-            const fallbackCategory = (byCategory.products || []).filter(
-              p =>
-                p.id !== product.id &&
-                ((currentCategoryId != null && p.categoryId === currentCategoryId) ||
-                  currentCategoryId == null),
-            );
+            const fallbackCategory =
+              byCategory && Array.isArray(byCategory.products)
+                ? byCategory.products.filter(
+                    p =>
+                      p.id !== product.id &&
+                      ((currentCategoryId != null && p.categoryId === currentCategoryId) ||
+                        currentCategoryId == null),
+                  )
+                : [];
 
             const items = primary.length > 0 ? primary : fallbackCategory;
 

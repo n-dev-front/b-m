@@ -2,14 +2,20 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 
-import { categories } from '@/utils/fakeData';
+import CategoryIcon from '@/components/ui/CategoryIcon/CategoryIcon';
+import { useCategoryContext } from '@/contexts/CategoryContext';
+import { useCategories } from '@/hooks/useCategories';
 import Link from 'next/link';
 
 import styles from './SideBar.module.scss';
 
-const Sidebar = ({ isOpen, onClose }) => {
+const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
   const [visible, setVisible] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState('Все');
+
+  // Получаем корневые категории
+  const { rootCategories, rootCategoriesLoading, fetchRootCategories } = useCategories();
 
   // helpers
   const lockBody = useCallback(() => {
@@ -66,6 +72,26 @@ const Sidebar = ({ isOpen, onClose }) => {
     }
   }, [isOpen, shouldRender, lockBody, unlockBody]);
 
+  // Загрузка категорий при открытии сайдбара
+  useEffect(() => {
+    if (isOpen && rootCategories.length === 0 && !rootCategoriesLoading) {
+      fetchRootCategories();
+    }
+  }, [isOpen, rootCategories.length, rootCategoriesLoading, fetchRootCategories]);
+
+  // Отслеживаем изменения URL для определения выбранной категории
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const categoryFromUrl = urlParams.get('category');
+      if (categoryFromUrl) {
+        setSelectedCategory(decodeURIComponent(categoryFromUrl));
+      } else {
+        setSelectedCategory('Все');
+      }
+    }
+  }, [isOpen]);
+
   // Отдельный useEffect для обработчиков событий
   useEffect(() => {
     const onResize = () => {
@@ -107,25 +133,54 @@ const Sidebar = ({ isOpen, onClose }) => {
       />
       <div className={`${styles.sidebarBox} ${visible ? styles.sidebarBoxVisible : ''}`}>
         <nav className={styles.navigation}>
-          {categories.map((item, i) => (
-            <Link
-              key={i}
-              href={`/category/${item.name.toLowerCase().replace(/\s+/g, '-')}`}
-              className={styles.categoryItem}
-              onClick={e => {
-                e.preventDefault();
-                onClose();
-              }}
-              prefetch={true}
-            >
-              {item.icon && (
+          {rootCategoriesLoading ? (
+            <div className={styles.loading}>
+              <span>Загрузка категорий...</span>
+            </div>
+          ) : (
+            <>
+              {/* Кнопка "Все" */}
+              <Link
+                href="/"
+                className={`${styles.categoryItem} ${selectedCategory === 'Все' ? styles.categoryItemActive : ''}`}
+                onClick={e => {
+                  e.preventDefault();
+                  if (onCategorySelect) {
+                    onCategorySelect('Все');
+                  }
+                  onClose();
+                }}
+                prefetch={true}
+              >
                 <div className={styles.iconWrapper}>
-                  <item.icon size={20} />
+                  <span style={{ fontSize: '20px' }}>🏠</span>
                 </div>
-              )}
-              <span>{item.name}</span>
-            </Link>
-          ))}
+                <span>Все</span>
+              </Link>
+
+              {/* Список категорий */}
+              {rootCategories.map(category => (
+                <Link
+                  key={category.id}
+                  href={`/category/${category.id}`}
+                  className={`${styles.categoryItem} ${selectedCategory === category.name ? styles.categoryItemActive : ''}`}
+                  onClick={e => {
+                    e.preventDefault();
+                    if (onCategorySelect) {
+                      onCategorySelect(category.name);
+                    }
+                    onClose();
+                  }}
+                  prefetch={true}
+                >
+                  <div className={styles.iconWrapper}>
+                    <CategoryIcon categoryName={category.name} size={20} />
+                  </div>
+                  <span>{category.name}</span>
+                </Link>
+              ))}
+            </>
+          )}
         </nav>
       </div>
     </>
