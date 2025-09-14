@@ -39,6 +39,7 @@ export const HomePages = () => {
     activeCategory,
     fetchRootCategories,
     rootCategoriesLoading,
+    byId,
   } = useCategories();
 
   // Получаем контекст для управления категориями
@@ -93,6 +94,13 @@ export const HomePages = () => {
 
   // ЕДИНСТВЕННЫЙ useEffect для всех загрузок данных
   useEffect(() => {
+    console.log(
+      'HomePage useEffect - selectedCategory:',
+      selectedCategory,
+      'selectedCategoryId:',
+      selectedCategoryId,
+    );
+
     if (selectedCategory === 'Все') {
       // Загружаем рекомендованные товары для главной страницы
       if (!recommended?.products || recommended.products.length === 0) {
@@ -104,10 +112,16 @@ export const HomePages = () => {
     } else {
       // Загружаем товары по категории
       if (selectedCategoryId) {
+        console.log('Loading products for category:', { selectedCategoryId, byCategory });
         // Загружаем товары только если это новая категория или нет товаров
         if (byCategory.categoryId !== selectedCategoryId || !byCategory.products?.length) {
+          console.log('Fetching products by category:', selectedCategoryId);
           fetchProductsByCategory({ categoryId: selectedCategoryId, page: 1, limit: 20 });
+        } else {
+          console.log('Products already loaded for category:', selectedCategoryId);
         }
+      } else {
+        console.log('No selectedCategoryId, skipping product fetch');
       }
     }
   }, [
@@ -183,14 +197,20 @@ export const HomePages = () => {
       clearSearchResults();
 
       if (categoryFromUrl) {
-        // Находим категорию по названию и устанавливаем её
-        const categories = Array.isArray(rootCategories) ? rootCategories : [];
-        const category = categories.find(cat => cat.name === categoryFromUrl);
+        // Находим категорию по названию среди всех категорий (включая подкатегории)
+        const allCategories = Object.values(byId || {});
+        const category = allCategories.find(cat => cat.name === categoryFromUrl);
+        console.log('URL category search:', {
+          categoryFromUrl,
+          allCategories: allCategories.length,
+          found: category,
+        });
         if (category) {
           setSelectedCategoryId(category.id);
           setSelectedCategory(categoryFromUrl);
           navigateToCategory(category.id, categoryFromUrl);
         } else {
+          console.log('Category not found in URL, falling back to "Все"');
           setSelectedCategory('Все');
         }
       } else {
@@ -200,11 +220,12 @@ export const HomePages = () => {
 
     isInitialized.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, rootCategories, navigateToCategory]);
+  }, [searchParams, rootCategories, navigateToCategory, byId]);
 
   // Обработчик выбора категории с оптимизированной навигацией
   const handleCategorySelect = useCallback(
     async (categoryName, categoryId = null) => {
+      console.log('handleCategorySelect called:', { categoryName, categoryId });
       setSelectedCategory(categoryName);
 
       if (categoryName === 'Все') {
@@ -219,16 +240,21 @@ export const HomePages = () => {
         let category;
         if (categoryId) {
           category = { id: categoryId, name: categoryName };
+          console.log('Using provided category ID:', category);
         } else {
           // Находим ID категории по названию
           const categories = Array.isArray(rootCategories) ? rootCategories : [];
           category = categories.find(cat => cat.name === categoryName);
+          console.log('Found category by name:', category);
         }
 
         if (category) {
+          console.log('Setting selectedCategoryId to:', category.id);
           setSelectedCategoryId(category.id);
           setShowSubcategories(true);
           router.replace(`/?category=${encodeURIComponent(categoryName)}`, { scroll: false });
+        } else {
+          console.log('Category not found:', { categoryName, categoryId });
         }
       }
     },
