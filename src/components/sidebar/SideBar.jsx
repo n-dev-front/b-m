@@ -16,7 +16,8 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
   const [hideTimeout, setHideTimeout] = useState(null);
 
   // Получаем категории
-  const { rootCategories, fetchChildCategories, childCategories } = useCategories();
+  const { rootCategories, fetchChildCategories, childCategories, childrenObjectsById } =
+    useCategories();
 
   // Функции для управления задержкой скрытия подкатегорий
   const clearHideTimeout = useCallback(() => {
@@ -189,8 +190,9 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
                     onMouseEnter={() => clearHideTimeout()} // Отменяем скрытие при наведении на подкатегории
                     onMouseLeave={() => scheduleHide()} // Планируем скрытие при убирании мыши
                   >
-                    {childCategories[category.id] && childCategories[category.id].length > 0 ? (
-                      childCategories[category.id].map((subcategory, index) => (
+                    {childrenObjectsById[category.id] &&
+                    childrenObjectsById[category.id].length > 0 ? (
+                      childrenObjectsById[category.id].map((subcategory, index) => (
                         <button
                           key={subcategory.id || `subcategory-${category.id}-${index}`}
                           className={styles.subcategoryButton}

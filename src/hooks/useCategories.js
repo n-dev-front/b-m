@@ -14,6 +14,7 @@ export function useCategories() {
     byId = {},
     rootIds = [],
     childrenById = {},
+    childrenObjectsById = {},
     isLoading = false,
     error = null,
     stack = [{ id: null, name: 'Главные категории' }],
@@ -66,6 +67,7 @@ export function useCategories() {
     byId,
     rootIds,
     childrenById,
+    childrenObjectsById,
 
     visibleCategories, // ← используй это в рендере
     rootCategories, // ← все корневые категории для поиска

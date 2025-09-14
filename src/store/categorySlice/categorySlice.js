@@ -8,7 +8,8 @@ import { createSlice } from '@reduxjs/toolkit';
 const initialState = {
   byId: {}, // { [id]: category }
   rootIds: [], // [id, id, ...]
-  childrenById: {}, // { [parentId|'root']: [childId, ...] }
+  childrenById: {}, // { [parentId|'root']: [childId, ...] } - для мобильной версии
+  childrenObjectsById: {}, // { [parentId|'root']: [category, ...] } - для десктопной версии
   isLoading: false,
   error: null,
   activeId: null, // текущий выбранный parent
@@ -81,7 +82,8 @@ const categorySlice = createSlice({
 
         const ids = categories.map(c => c.id).filter(Boolean);
         const key = parentId === undefined ? 'root' : parentId;
-        state.childrenById[key] = categories; // Сохраняем полные объекты, а не только ID
+        state.childrenById[key] = ids; // Сохраняем ID для совместимости с мобильной версией
+        state.childrenObjectsById[key] = categories; // Сохраняем полные объекты для десктопной версии
 
         // НЕ обновляем rootIds для вложенных категорий!
       })
