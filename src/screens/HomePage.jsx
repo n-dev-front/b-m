@@ -204,7 +204,7 @@ export const HomePages = () => {
 
   // Обработчик выбора категории с оптимизированной навигацией
   const handleCategorySelect = useCallback(
-    async categoryName => {
+    async (categoryName, categoryId = null) => {
       setSelectedCategory(categoryName);
 
       if (categoryName === 'Все') {
@@ -215,9 +215,16 @@ export const HomePages = () => {
         goToBreadcrumb(0);
         router.replace('/', { scroll: false });
       } else {
-        // Находим ID категории по названию
-        const categories = Array.isArray(rootCategories) ? rootCategories : [];
-        const category = categories.find(cat => cat.name === categoryName);
+        // Если передан ID, используем его, иначе ищем по названию
+        let category;
+        if (categoryId) {
+          category = { id: categoryId, name: categoryName };
+        } else {
+          // Находим ID категории по названию
+          const categories = Array.isArray(rootCategories) ? rootCategories : [];
+          category = categories.find(cat => cat.name === categoryName);
+        }
+
         if (category) {
           setSelectedCategoryId(category.id);
           setShowSubcategories(true);

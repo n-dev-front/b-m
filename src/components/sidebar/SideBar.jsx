@@ -195,7 +195,8 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
                           key={subcategory.id || `subcategory-${category.id}-${index}`}
                           className={styles.subcategoryButton}
                           onClick={() => {
-                            if (onCategorySelect) onCategorySelect(subcategory.name);
+                            if (onCategorySelect)
+                              onCategorySelect(subcategory.name, subcategory.id);
                             onClose();
                           }}
                         >
