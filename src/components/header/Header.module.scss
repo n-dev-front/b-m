@@ -217,8 +217,59 @@
 
   @media (max-width: 1023px) {
     padding: 10px 40px 10px 12px;
-    font-size: 16px; // Исправляем проблему с zoom на iPhone
+    font-size: 16px; // Оставляем 16px для предотвращения zoom
+    border-radius: 20px;
+  }
+
+  @media (max-width: 480px) {
+    padding: 8px 36px 8px 10px;
+    font-size: 16px; // Оставляем 16px для предотвращения zoom
     border-radius: 18px;
+  }
+}
+
+.clearButton {
+  position: absolute;
+  right: 50px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #999;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: bold;
+  transition: all 0.2s ease;
+  z-index: 10;
+
+  &:hover {
+    background: #f0f0f0;
+    color: #666;
+  }
+
+  &:active {
+    transform: translateY(-50%) scale(0.9);
+  }
+
+  @media (max-width: 1023px) {
+    right: 45px;
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
+
+  @media (max-width: 480px) {
+    right: 40px;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
   }
 }
 

@@ -1,50 +1,88 @@
 import { useCallback } from 'react';
 
-import { getCategoriesThunk, getCategoryByIdThunk } from '@/store/thunks/categoryThunks';
+import {
+  pushToStack,
+  goBack as goBackAction,
+  goToBreadcrumb as goToBreadcrumbAction,
+} from '@/store/categorySlice/categorySlice';
+import { GetCategory, getCategoryForIndexPage } from '@/store/thunks/productThunks';
 import { useDispatch, useSelector } from 'react-redux';
 
-export const useCategories = () => {
+export function useCategories() {
   const dispatch = useDispatch();
-  const categoriesState = useSelector(state => state.categories);
+  const {
+    byId = {},
+    rootIds = [],
+    childrenById = {},
+    isLoading = false,
+    error = null,
+    stack = [{ id: null, name: 'Главные категории' }],
+    activeId = null,
+  } = useSelector(s => s.categories ?? {});
 
-  // Получить корневые категории
+  const currentKey = activeId ?? 'root';
+  const visibleIds = currentKey === 'root' ? rootIds : childrenById[currentKey] || [];
+  const visibleCategories = visibleIds.map(id => byId[id]).filter(Boolean);
+
   const fetchRootCategories = useCallback(() => {
-    dispatch(getCategoriesThunk({ parentId: null }));
+    return dispatch(getCategoryForIndexPage(undefined)); // для главной страницы без parentId
   }, [dispatch]);
 
-  // Получить дочерние категории
-  const fetchChildCategories = useCallback(
-    parentId => {
-      dispatch(getCategoriesThunk({ parentId }));
+  const navigateToCategory = useCallback(
+    (id, name) => {
+      dispatch(pushToStack({ id, name }));
+      dispatch(GetCategory(id)); // подгружаем детей по parentId
     },
     [dispatch],
   );
 
-  // Получить категорию по ID
-  const fetchCategoryById = useCallback(
-    categoryId => {
-      dispatch(getCategoryByIdThunk(categoryId));
+  const goBackCategory = useCallback(() => {
+    dispatch(goBackAction());
+  }, [dispatch]);
+
+  const goToBreadcrumb = useCallback(
+    index => {
+      dispatch(goToBreadcrumbAction(index));
+    },
+    [dispatch],
+  );
+
+  // Для rootCategories используем все корневые категории, а не только видимые
+  const rootCategories = rootIds.map(id => byId[id]).filter(Boolean);
+
+  // Для совместимости с CategorySelector
+  const childCategories = childrenById;
+  const childCategoriesLoading = isLoading;
+
+  const fetchChildCategories = useCallback(
+    parentId => {
+      console.log('useCategories: fetchChildCategories called with parentId:', parentId);
+      return dispatch(GetCategory(parentId));
     },
     [dispatch],
   );
 
   return {
-    // Состояние
-    rootCategories: categoriesState.rootCategories.categories,
-    rootCategoriesLoading: categoriesState.rootCategories.isLoading,
-    rootCategoriesError: categoriesState.rootCategories.error,
+    byId,
+    rootIds,
+    childrenById,
 
-    childCategories: categoriesState.childCategories.categories,
-    childCategoriesLoading: categoriesState.childCategories.isLoading,
-    childCategoriesError: categoriesState.childCategories.error,
+    visibleCategories, // ← используй это в рендере
+    rootCategories, // ← все корневые категории для поиска
+    rootCategoriesLoading: isLoading,
+    error,
 
-    currentCategory: categoriesState.currentCategory.category,
-    currentCategoryLoading: categoriesState.currentCategory.isLoading,
-    currentCategoryError: categoriesState.currentCategory.error,
+    activeCategory: activeId,
+    categoryStack: stack,
 
-    // Методы
-    fetchRootCategories,
+    // Для совместимости с CategorySelector
+    childCategories,
+    childCategoriesLoading,
     fetchChildCategories,
-    fetchCategoryById,
+
+    fetchRootCategories,
+    navigateToCategory,
+    goBackCategory,
+    goToBreadcrumb,
   };
-};
+}

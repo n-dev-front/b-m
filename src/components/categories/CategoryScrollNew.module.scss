@@ -1,0 +1,114 @@
+.wrapper {
+  margin-top: 10px;
+}
+
+.breadcrumbsContainer {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  margin-bottom: 10px;
+  max-height: 30px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.breadcrumbItem {
+  display: flex;
+  align-items: center;
+  margin-right: 5px;
+  flex-shrink: 0;
+}
+
+.breadcrumbArrow {
+  margin: 0 3px;
+  color: #999;
+  font-size: 14px;
+}
+
+.breadcrumbButton {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+}
+
+.breadcrumbText {
+  color: #bbb;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.breadcrumbTextActive {
+  color: #fff;
+  font-weight: 600;
+}
+
+.flatListWrapper {
+  display: flex;
+  align-items: center;
+}
+
+.flatListContent {
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.backButton {
+  min-width: 40px;
+  padding: 0 20px;
+  margin-right: 5px;
+  border: 2px solid #3b82f6;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.backButtonInner {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+}
+
+.loader {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top: 2px solid white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.skeletonContainer {
+  display: flex;
+  align-items: center;
+}

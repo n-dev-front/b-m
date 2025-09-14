@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 import { useCategoryContext } from '@/contexts/CategoryContext';
+import { useProducts } from '@/hooks/useProducts';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { FaBars, FaTimes, FaSearch } from 'react-icons/fa';
 import { IoPersonOutline, IoHeartOutline } from 'react-icons/io5';
 import { MdAssignment } from 'react-icons/md';
@@ -17,10 +19,14 @@ const Header = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [favoritesCount, setFavoritesCount] = useState(0);
+  const [lastSearchQuery, setLastSearchQuery] = useState('');
   const headerRef = useRef(null);
 
   const { isAuth, user } = useSelector(state => state.auth);
   const { onCategorySelect } = useCategoryContext();
+  const { searchProducts, clearSearchResults } = useProducts();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   // Оптимизируем функции с useCallback
   const updateFavoritesCount = useCallback(() => {
@@ -56,6 +62,76 @@ const Header = () => {
   const handleEscape = useCallback(e => {
     if (e.key === 'Escape') setSidebarOpen(false);
   }, []);
+
+  // Обработчик поиска - быстрый как в Google
+  const handleSearch = useCallback(
+    e => {
+      e.preventDefault();
+      const trimmedValue = searchValue.trim();
+      if (trimmedValue.length >= 2) {
+        // Выполняем поиск если есть минимум 2 символа
+        searchProducts({ query: trimmedValue, page: 1, limit: 20 });
+        router.push(`/?search=${encodeURIComponent(trimmedValue)}`);
+      } else if (trimmedValue.length === 0) {
+        // Если поле пустое, очищаем поиск
+        try {
+          clearSearchResults();
+          router.push('/');
+        } catch (error) {
+          console.warn('Ошибка при очистке поиска:', error);
+          router.push('/');
+        }
+      }
+      // Если 1 символ - ничего не делаем
+    },
+    [searchValue, searchProducts, router, clearSearchResults],
+  );
+
+  // Мгновенный поиск без debounce - как в Google
+  const handleSearchChange = useCallback(
+    e => {
+      const value = e.target.value;
+      setSearchValue(value);
+
+      // Если поле не пустое и содержит 2+ символа, запускаем мгновенный поиск
+      if (value.trim().length >= 2) {
+        const trimmedQuery = value.trim();
+
+        // Избегаем дублирующих запросов
+        if (trimmedQuery !== lastSearchQuery) {
+          setLastSearchQuery(trimmedQuery);
+          // Сначала обновляем URL для мгновенного отклика
+          router.push(`/?search=${encodeURIComponent(trimmedQuery)}`);
+          // Затем выполняем поиск
+          searchProducts({ query: trimmedQuery, page: 1, limit: 20 });
+        }
+      } else if (value.trim().length === 0) {
+        // Если поле пустое, немедленно очищаем поиск
+        setLastSearchQuery('');
+        try {
+          clearSearchResults();
+          router.push('/');
+        } catch (error) {
+          console.warn('Ошибка при очистке поиска:', error);
+          router.push('/');
+        }
+      }
+      // Если 1 символ - ждем больше символов (не блокируем ввод)
+    },
+    [searchProducts, clearSearchResults, router, lastSearchQuery],
+  );
+
+  // Синхронизация поля поиска с URL параметрами
+  useEffect(() => {
+    const searchFromUrl = searchParams.get('search');
+    if (searchFromUrl) {
+      setSearchValue(searchFromUrl);
+      setLastSearchQuery(searchFromUrl);
+    } else {
+      setSearchValue('');
+      setLastSearchQuery('');
+    }
+  }, [searchParams]);
 
   // Единый useEffect для всех операций
   useEffect(() => {
@@ -112,18 +188,45 @@ const Header = () => {
 
             {/* Поиск */}
             <div className={styles.center}>
-              <div className={styles.searchContainer}>
+              <form className={styles.searchContainer} onSubmit={handleSearch}>
                 <input
                   type="text"
                   placeholder="Найти на Bazar Map"
                   value={searchValue}
-                  onChange={e => setSearchValue(e.target.value)}
+                  onChange={handleSearchChange}
                   className={styles.searchInput}
                 />
-                <button className={styles.searchButton}>
+                {searchValue && (
+                  <button
+                    type="button"
+                    onClick={e => {
+                      e.preventDefault();
+                      e.stopPropagation();
+
+                      // Сначала очищаем поле и состояние
+                      setSearchValue('');
+                      setLastSearchQuery('');
+
+                      // Затем очищаем результаты поиска и переходим на главную
+                      try {
+                        clearSearchResults();
+                        router.push('/');
+                      } catch (error) {
+                        console.warn('Ошибка при очистке поиска:', error);
+                        // В любом случае переходим на главную
+                        router.push('/');
+                      }
+                    }}
+                    className={styles.clearButton}
+                    aria-label="Очистить поиск"
+                  >
+                    ✕
+                  </button>
+                )}
+                <button type="submit" className={styles.searchButton}>
                   <FaSearch />
                 </button>
-              </div>
+              </form>
             </div>
 
             {/* Профиль, избранное и заявки */}

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useEffect } from 'react';
 
+import AddProductModal from '@/components/product/add-product/AddProductModal';
 import { logout } from '@/store/registerSlice/registerSlice';
 import { getUserProfileThunk, uploadProfilePhotoThunk } from '@/store/thunks/authThunks';
 import { getMyProductsThunk } from '@/store/thunks/productThunks';
@@ -39,8 +40,9 @@ import {
 } from 'react-icons/io5';
 import { useSelector, useDispatch } from 'react-redux';
 
-import AddProductModal from '../seller/AddProductModal';
-import CategorySelector from '../seller/CategorySelector';
+import CategorySelector from '../../seller/CategorySelector/CategorySelector';
+import EditProductModal from '../../seller/EditProductModal/EditProductModal';
+import ProductActionsModal from '../../seller/ProductActionsModal/ProductActionsModal';
 
 import styles from './SellerProfile.module.scss';
 
@@ -61,8 +63,12 @@ export default function SellerProfile() {
   const [editValue, setEditValue] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [addProductModalOpen, setAddProductModalOpen] = useState(false);
+  const [editProductModalOpen, setEditProductModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
   const [showCategorySelector, setShowCategorySelector] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const [actionsModalOpen, setActionsModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   const userId = authUser?.id;
 
@@ -213,6 +219,33 @@ export default function SellerProfile() {
   const handleBackToCategory = () => {
     setAddProductModalOpen(false);
     setShowCategorySelector(true);
+  };
+
+  const handleEditProduct = product => {
+    setEditingProduct(product);
+    setEditProductModalOpen(true);
+  };
+
+  const handleProductUpdated = () => {
+    // Обновляем список товаров после редактирования
+    dispatch(getMyProductsThunk());
+  };
+
+  // Обработчик открытия модального окна действий
+  const handleProductActions = product => {
+    setSelectedProduct(product);
+    setActionsModalOpen(true);
+  };
+
+  // Обработчик закрытия модального окна действий
+  const handleCloseActions = () => {
+    setActionsModalOpen(false);
+    setSelectedProduct(null);
+  };
+
+  // Обработчик обновления товаров после действий
+  const handleProductActionCompleted = () => {
+    dispatch(getMyProductsThunk());
   };
 
   // Обработчик создания товара
@@ -448,6 +481,15 @@ export default function SellerProfile() {
                           <span>Избранное: {product.favoritesCount || 0}</span>
                         </div>
                       </div>
+                      <div className={styles.productActions}>
+                        <button
+                          className={styles.actionsButton}
+                          onClick={() => handleProductActions(product)}
+                          title="Действия с товаром"
+                        >
+                          <IoEllipsisVerticalOutline size={16} />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -511,6 +553,22 @@ export default function SellerProfile() {
         selectedCategory={selectedCategory}
         onBackToCategory={handleBackToCategory}
         onProductCreated={handleProductCreated}
+      />
+
+      <EditProductModal
+        isOpen={editProductModalOpen}
+        onClose={() => setEditProductModalOpen(false)}
+        product={editingProduct}
+        onProductUpdated={handleProductUpdated}
+      />
+
+      {/* Модал действий с товаром */}
+      <ProductActionsModal
+        isOpen={actionsModalOpen}
+        onClose={handleCloseActions}
+        product={selectedProduct}
+        onProductUpdated={handleProductActionCompleted}
+        onEditProduct={handleEditProduct}
       />
     </section>
   );

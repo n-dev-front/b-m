@@ -9,6 +9,7 @@ import styles from './ProductCard.module.scss';
 
 const ProductCard = ({ product, isLoading = false }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
 
   // Проверяем, есть ли изображение у продукта
@@ -21,22 +22,29 @@ const ProductCard = ({ product, isLoading = false }) => {
     product.images[0].trim() !== '' &&
     product.images[0] !== 'null' &&
     product.images[0] !== 'undefined' &&
-    (product.images[0].startsWith('http://') || product.images[0].startsWith('https://'));
+    product.images[0] !== '[]' &&
+    (product.images[0].startsWith('http://') ||
+      product.images[0].startsWith('https://') ||
+      product.images[0].startsWith('/') ||
+      product.images[0].startsWith('data:'));
 
-  // Отладочная информация только для критических случаев
-  if (
-    product?.images?.[0] &&
-    typeof product.images[0] === 'string' &&
-    product.images[0].trim() !== '' &&
-    !product.images[0].startsWith('http://') &&
-    !product.images[0].startsWith('https://')
-  ) {
-    console.warn('ProductCard: Невалидный URL изображения:', {
-      productId: product.id,
-      productName: product.name,
-      invalidUrl: product.images[0],
-    });
-  }
+  // Отладочная информация для понимания проблем с изображениями
+  useEffect(() => {
+    if (product?.images?.[0]) {
+      console.log('ProductCard Debug:', {
+        productId: product.id,
+        productName: product.name,
+        images: product.images,
+        firstImage: product.images[0],
+        hasImage,
+        imageType: typeof product.images[0],
+        startsWithHttp: product.images[0].startsWith('http'),
+        startsWithHttps: product.images[0].startsWith('https'),
+        startsWithSlash: product.images[0].startsWith('/'),
+        startsWithData: product.images[0].startsWith('data:'),
+      });
+    }
+  }, [product, hasImage]);
 
   // Проверяем, есть ли товар в избранном при загрузке и сбрасываем состояние изображения
   useEffect(() => {
@@ -46,6 +54,7 @@ const ProductCard = ({ product, isLoading = false }) => {
 
       // Сбрасываем состояние загрузки изображения при смене продукта
       setImageLoaded(false);
+      setImageError(false);
     }
   }, [product]);
 
@@ -88,29 +97,39 @@ const ProductCard = ({ product, isLoading = false }) => {
       prefetch={true}
     >
       <div className={styles.imageWrapper}>
-        {hasImage && !imageLoaded && <div className={styles.imagePlaceholder} />}
+        {hasImage && !imageLoaded && !imageError && <div className={styles.imagePlaceholder} />}
         {hasImage &&
+        !imageError &&
         product.images[0] &&
-        (product.images[0].startsWith('http://') || product.images[0].startsWith('https://')) ? (
+        (product.images[0].startsWith('http://') ||
+          product.images[0].startsWith('https://') ||
+          product.images[0].startsWith('/') ||
+          product.images[0].startsWith('data:')) ? (
           <Image
             src={product.images[0]}
             alt={product.name || 'Товар'}
             fill
             sizes="(max-width: 480px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            onLoad={() => setImageLoaded(true)}
+            onLoad={() => {
+              setImageLoaded(true);
+              setImageError(false);
+            }}
             style={{ opacity: imageLoaded ? 1 : 0 }}
             onError={() => {
               console.warn(
                 `Ошибка загрузки изображения для товара: ${product.name}`,
                 product.images[0],
               );
-              setImageLoaded(true); // Скрываем placeholder даже при ошибке
+              setImageError(true);
+              setImageLoaded(false);
             }}
+            priority={false}
+            unoptimized={true}
           />
         ) : (
-          // Fallback изображение если нет картинки
+          // Fallback изображение если нет картинки или ошибка загрузки
           <div className={styles.noImage}>
-            <span>Нет фото</span>
+            <span>{imageError ? 'Ошибка загрузки' : 'Нет фото'}</span>
           </div>
         )}
       </div>

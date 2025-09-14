@@ -8,9 +8,8 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { useSelector, useDispatch } from 'react-redux';
 
-import { Loader } from '../ui';
-
-import SellerEditProfile from './SellerEditProfile';
+import { Loader } from '../../ui';
+import SellerEditProfile from '../SellerEditProfile/SellerEditProfile';
 
 export default function SellerEditProfileContainer() {
   const router = useRouter();

@@ -10,7 +10,7 @@ export const getRecommendedProductsThunk = createAsyncThunk(
       // Отправляем ЛИБО userId, ЛИБО visitorId (сервер ожидает один идентификатор)
       if (userId) {
         params.append('userId', userId);
-      } else if (visitorId) {
+      } else {
         params.append('visitorId', visitorId);
       }
       params.append('page', page);
@@ -75,33 +75,76 @@ export const getProductByIdThunk = createAsyncThunk(
   },
 );
 
+// GetCategory - получает категории по parentId (для вложенных категорий)
+export const GetCategory = createAsyncThunk(
+  'Category/GetCategory',
+  async (currentID, { rejectWithValue }) => {
+    try {
+      const payload = {};
+      if (currentID !== undefined) payload.parentId = currentID;
+      const { data } = await axiosInstance.post('/categories', payload);
+      return data;
+    } catch (e) {
+      console.error('GetCategory error:', e);
+      return rejectWithValue(e?.response?.data?.message ?? e?.message ?? 'GetCategory failed');
+    }
+  },
+);
+
+// getCategoryForIndexPage - получает категории для главной страницы
+export const getCategoryForIndexPage = createAsyncThunk(
+  'Category/getCategoryForIndexPage',
+  async (parentId, { rejectWithValue }) => {
+    try {
+      const payload = parentId !== undefined ? { parentId } : {};
+      const { data } = await axiosInstance.post('/categories', payload);
+      return { parentId, categories: Array.isArray(data) ? data : [] };
+    } catch (e) {
+      console.error('getCategoryForIndexPage error:', e);
+      return rejectWithValue(
+        e?.response?.data?.message ?? e?.message ?? 'getCategoryForIndexPage failed',
+      );
+    }
+  },
+);
+
+/// parentId === null → корневые; иначе — дети для parentId
+export const fetchCategoriesThunk = createAsyncThunk(
+  'categories/fetch',
+  async ({ parentId = null } = {}, { rejectWithValue }) => {
+    try {
+      const payload = parentId === null ? {} : { parentId };
+      const { data } = await axiosInstance.post('/categories', payload);
+      // backend возвращает массив категорий
+      return { parentId, categories: data ?? [] };
+    } catch (e) {
+      return rejectWithValue(e?.response?.data?.message ?? e?.message ?? 'fetchCategories failed');
+    }
+  },
+);
+
 // Получение продуктов по категории
 export const getProductsByCategoryThunk = createAsyncThunk(
   'products/getByCategory',
   async ({ categoryId, page = 1, limit = 20 }, { rejectWithValue }) => {
     try {
-      console.log('getProductsByCategoryThunk called with:', { categoryId, page, limit });
-
       const params = new URLSearchParams();
       params.append('page', page);
       params.append('limit', limit);
 
       const url = `/products/category/${categoryId}?${params.toString()}`;
-      console.log('Making request to:', url);
-
       const { data } = await axiosInstance.get(url);
-      console.log('getProductsByCategoryThunk response:', data);
 
-      // API возвращает объект с полем products, извлекаем его
-      const products = data.products || data;
-      console.log('Extracted products:', products);
+      // Извлекаем массив товаров из ответа
+      const products = Array.isArray(data) ? data : data?.products || data?.data || [];
+      const hasMore = products.length === limit;
 
       return {
-        products: products,
+        products,
         categoryId,
         page,
         limit,
-        hasMore: products.length === limit,
+        hasMore,
       };
     } catch (err) {
       return rejectWithValue(
@@ -116,19 +159,29 @@ export const searchProductsThunk = createAsyncThunk(
   'products/search',
   async ({ query, page = 1, limit = 20 }, { rejectWithValue }) => {
     try {
+      // Проверяем, что запрос не пустой
+      if (!query || query.trim().length === 0) {
+        return rejectWithValue('Query parameter is required');
+      }
+
       const params = new URLSearchParams();
-      params.append('query', query);
+      params.append('query', query.trim());
       params.append('page', page);
       params.append('limit', limit);
 
       const { data } = await axiosInstance.get(`/search-products?${params.toString()}`);
 
+      // API возвращает объект с totalProducts и products
+      const products = data?.products || [];
+      const totalProducts = data?.totalProducts || 0;
+
       return {
-        products: data,
-        query,
+        products,
+        totalProducts,
+        query: query.trim(),
         page,
         limit,
-        hasMore: data.length === limit,
+        hasMore: page * limit < totalProducts,
       };
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Ошибка поиска продуктов');

@@ -10,7 +10,7 @@ export const axiosInstance = axios.create({
 // Функция для получения токена из Redux store
 let getToken = () => null;
 let logout = () => {};
-
+console.log(process.env.NEXT_PUBLIC_API_URL);
 // Функция для установки токена и logout функции
 export const setAuthConfig = (tokenGetter, logoutFn) => {
   getToken = tokenGetter;

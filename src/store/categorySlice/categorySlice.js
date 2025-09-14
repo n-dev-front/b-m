@@ -1,109 +1,120 @@
+import {
+  fetchCategoriesThunk,
+  GetCategory,
+  getCategoryForIndexPage,
+} from '@/store/thunks/productThunks';
 import { createSlice } from '@reduxjs/toolkit';
 
-import { getCategoriesThunk, getCategoryByIdThunk } from '../thunks/categoryThunks';
-
 const initialState = {
-  // Корневые категории
-  rootCategories: {
-    categories: [],
-    isLoading: false,
-    error: null,
-  },
-
-  // Дочерние категории по parentId
-  childCategories: {
-    categories: {},
-    isLoading: false,
-    error: null,
-  },
-
-  // Текущая категория по ID
-  currentCategory: {
-    category: null,
-    isLoading: false,
-    error: null,
-  },
+  byId: {}, // { [id]: category }
+  rootIds: [], // [id, id, ...]
+  childrenById: {}, // { [parentId|'root']: [childId, ...] }
+  isLoading: false,
+  error: null,
+  activeId: null, // текущий выбранный parent
+  stack: [{ id: null, name: 'Главные категории' }],
 };
 
 const categorySlice = createSlice({
   name: 'categories',
   initialState,
   reducers: {
-    // Сброс ошибок
-    clearErrors: state => {
-      state.rootCategories.error = null;
-      state.childCategories.error = null;
-      state.currentCategory.error = null;
+    pushToStack(state, { payload: { id, name } }) {
+      const i = state.stack.findIndex(x => x.id === id);
+      state.stack = i !== -1 ? state.stack.slice(0, i + 1) : [...state.stack, { id, name }];
+      state.activeId = id ?? null;
     },
-
-    // Сброс текущей категории
-    clearCurrentCategory: state => {
-      state.currentCategory.category = null;
-      state.currentCategory.error = null;
+    goBack(state) {
+      if (state.stack.length > 1) {
+        state.stack.pop();
+        state.activeId = state.stack[state.stack.length - 1].id ?? null;
+      }
     },
-
-    // Сброс дочерних категорий
-    clearChildCategories: state => {
-      state.childCategories.categories = {};
-      state.childCategories.error = null;
+    goToBreadcrumb(state, { payload: index }) {
+      state.stack = state.stack.slice(0, index + 1);
+      state.activeId = state.stack[state.stack.length - 1].id ?? null;
+    },
+    resetCategories() {
+      return initialState;
     },
   },
   extraReducers: builder => {
-    // Получение категорий (корневых и дочерних)
     builder
-      .addCase(getCategoriesThunk.pending, (state, action) => {
-        const { parentId } = action.meta.arg || {};
-        if (parentId) {
-          // Дочерние категории
-          state.childCategories.isLoading = true;
-          state.childCategories.error = null;
-        } else {
-          // Корневые категории
-          state.rootCategories.isLoading = true;
-          state.rootCategories.error = null;
-        }
+      // fetchCategoriesThunk (старый)
+      .addCase(fetchCategoriesThunk.pending, state => {
+        state.isLoading = true;
+        state.error = null;
       })
-      .addCase(getCategoriesThunk.fulfilled, (state, action) => {
-        const { parentId } = action.meta.arg || {};
-        if (parentId) {
-          // Дочерние категории
-          state.childCategories.isLoading = false;
-          state.childCategories.categories[parentId] = action.payload;
-        } else {
-          // Корневые категории
-          state.rootCategories.isLoading = false;
-          state.rootCategories.categories = action.payload;
-        }
-      })
-      .addCase(getCategoriesThunk.rejected, (state, action) => {
-        const { parentId } = action.meta.arg || {};
-        if (parentId) {
-          // Дочерние категории
-          state.childCategories.isLoading = false;
-          state.childCategories.error = action.payload;
-        } else {
-          // Корневые категории
-          state.rootCategories.isLoading = false;
-          state.rootCategories.error = action.payload;
-        }
-      });
+      .addCase(fetchCategoriesThunk.fulfilled, (state, { payload }) => {
+        state.isLoading = false;
+        const { parentId, categories } = payload;
 
-    // Получение категории по ID
-    builder
-      .addCase(getCategoryByIdThunk.pending, state => {
-        state.currentCategory.isLoading = true;
-        state.currentCategory.error = null;
+        // положим все категории в byId
+        for (const c of categories) state.byId[c.id] = c;
+
+        const ids = categories.map(c => c.id);
+        const key = parentId === null ? 'root' : parentId;
+        state.childrenById[key] = ids;
+        if (parentId === null) state.rootIds = ids;
       })
-      .addCase(getCategoryByIdThunk.fulfilled, (state, action) => {
-        state.currentCategory.isLoading = false;
-        state.currentCategory.category = action.payload;
+      .addCase(fetchCategoriesThunk.rejected, (state, { payload }) => {
+        state.isLoading = false;
+        state.error = payload || 'Ошибка загрузки категорий';
       })
-      .addCase(getCategoryByIdThunk.rejected, (state, action) => {
-        state.currentCategory.isLoading = false;
-        state.currentCategory.error = action.payload;
+
+      // GetCategory - для вложенных категорий
+      .addCase(GetCategory.pending, state => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(GetCategory.fulfilled, (state, { payload, meta }) => {
+        state.isLoading = false;
+        const categories = Array.isArray(payload) ? payload : [];
+        const parentId = meta.arg;
+
+        // положим все категории в byId
+        for (const c of categories) {
+          if (c && c.id) {
+            state.byId[c.id] = c;
+          }
+        }
+
+        const ids = categories.map(c => c.id).filter(Boolean);
+        const key = parentId === undefined ? 'root' : parentId;
+        state.childrenById[key] = ids;
+
+        // НЕ обновляем rootIds для вложенных категорий!
+      })
+      .addCase(GetCategory.rejected, (state, { payload }) => {
+        state.isLoading = false;
+        state.error = payload || 'Ошибка загрузки категорий';
+      })
+
+      // getCategoryForIndexPage - для главной страницы
+      .addCase(getCategoryForIndexPage.pending, state => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(getCategoryForIndexPage.fulfilled, (state, { payload }) => {
+        state.isLoading = false;
+        const { parentId, categories } = payload;
+
+        // положим все категории в byId
+        for (const c of categories) {
+          state.byId[c.id] = c;
+        }
+
+        const ids = categories.map(c => c.id);
+        const key = parentId === undefined ? 'root' : parentId;
+        state.childrenById[key] = ids;
+        if (parentId === undefined) state.rootIds = ids;
+      })
+      .addCase(getCategoryForIndexPage.rejected, (state, { payload }) => {
+        state.isLoading = false;
+        state.error = payload || 'Ошибка загрузки категорий';
       });
   },
 });
 
-export const { clearErrors, clearCurrentCategory, clearChildCategories } = categorySlice.actions;
+export const { pushToStack, goBack, goToBreadcrumb, resetCategories } = categorySlice.actions;
 export default categorySlice;

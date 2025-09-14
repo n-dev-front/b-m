@@ -1,272 +1,87 @@
 'use client';
 
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
-import BecomeSellerModal from '@/components/seller/BecomeSellerModal';
-import { useSeller } from '@/hooks/useSeller';
-import { logout } from '@/store/registerSlice/registerSlice';
-import { getUserProfileThunk } from '@/store/thunks/authThunks';
-import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
-import {
-  IoCallOutline,
-  IoBagHandleOutline,
-  IoHeartOutline,
-  IoSettingsOutline,
-  IoHelpCircleOutline,
-  IoChevronForward,
-  IoClose,
-  IoStorefrontOutline,
-} from 'react-icons/io5';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 
-import { Loader } from '../ui';
+import BecomeSellerModal from '../seller/BecomeSellerModal/BecomeSellerModal';
 
-import styles from './Profile.module.scss';
-import SellerProfile from './SellerProfile';
+import EditProfile from './EditProfile/EditProfile';
+import SellerProfile from './SellerProfile/SellerProfile';
 
 export default function Profile() {
+  const [isEditing, setIsEditing] = useState(false);
+  const [showBecomeSeller, setShowBecomeSeller] = useState(false);
+
+  const { user, isLoading } = useSelector(state => state.auth);
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { profile: user, isLoading, error, link } = useSelector(state => state.userProfile);
-  const { user: authUser, role, isAuth } = useSelector(state => state.auth);
-
-  const userId = authUser?.id;
-
-  // Определяем актуальную роль: приоритет у userProfile, затем auth
-  const actualRole = user?.role || role;
-  console.log('Роли:', { authRole: role, userProfileRole: user?.role, actualRole, userId });
-
-  // Используем seller hook
-  const { becomeSellerState, becomeSeller: handleBecomeSeller } = useSeller();
-
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [becomeSellerModalOpen, setBecomeSellerModalOpen] = useState(false);
-
-  const loadProfile = useCallback(
-    async profileRole => {
-      try {
-        await dispatch(getUserProfileThunk({ role: profileRole, id: userId })).unwrap();
-      } catch (error) {
-        console.log('Ошибка загрузки профиля:', error);
-      }
-    },
-    [dispatch, userId],
-  );
 
   useEffect(() => {
-    if (!authUser || !userId || !role || role === 'guest') {
-      return;
+    if (!isLoading && !user) {
+      router.push('/login');
     }
+  }, [user, isLoading, router]);
 
-    // Если профиль уже загружен и роль совпадает, не загружаем повторно
-    if (user && user.role === role) {
-      return;
-    }
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Загрузка профиля...</p>
+        </div>
+      </div>
+    );
+  }
 
-    // Если в auth slice роль buyer, но в userProfile роль seller - используем роль из userProfile
-    if (role === 'buyer' && user?.role === 'seller') {
-      console.log('Конфликт ролей: auth=buyer, userProfile=seller. Используем seller');
-      return;
-    }
-
-    // Загружаем профиль
-    if (!user) {
-      loadProfile(role);
-    }
-  }, [dispatch, authUser, user, userId, role, loadProfile]);
-
-  // Функции загрузки фото убраны - редактирование происходит в EditProfile
-
-  const logoutFn = () => {
-    dispatch(logout());
-    // resetProfile теперь вызывается автоматически через middleware
-    // Перенаправляем на регистрацию после выхода
-    router.push('/register');
-  };
-
-  // Обработчик кнопки "Стать продавцом"
-  const handleBecomeSellerClick = () => {
-    setBecomeSellerModalOpen(true);
-  };
-
-  // Если пользователь не аутентифицирован, не показываем профиль
-  if (!authUser || !isAuth) {
+  if (!user) {
     return null;
   }
 
-  // Если пользователь продавец, показываем специальный профиль продавца
-  if (actualRole === 'seller') {
-    return <SellerProfile />;
-  }
+  const handleEditProfile = () => {
+    setIsEditing(true);
+  };
 
-  // Показываем loader только если загружаемся и нет данных
-  if (isLoading && !user) {
-    return <Loader />;
-  }
+  const handleSaveProfile = () => {
+    setIsEditing(false);
+    toast.success('Профиль успешно обновлен!');
+  };
 
-  if (error) {
-    return <div style={{ color: 'red', padding: 24 }}>Ошибка: {error}</div>;
-  }
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+  };
 
-  const initials =
-    (user?.name || 'U')
-      .split(' ')
-      .map(w => w?.[0]?.toUpperCase())
-      .slice(0, 2)
-      .join('') || 'U';
+  const handleBecomeSeller = () => {
+    setShowBecomeSeller(true);
+  };
 
-  console.log('Profile link:', user);
+  const handleBecomeSellerSuccess = () => {
+    setShowBecomeSeller(false);
+    toast.success('Вы успешно стали продавцом!');
+  };
+
   return (
-    <section className={styles.page}>
-      {/* карточка пользователя */}
-      <div className={styles.card}>
-        <div className={styles.header}>
-          {/* Аватар (div как кнопка) + кнопка-карандаш */}
-          <div
-            className={styles.avatarWrap}
-            role="button"
-            tabIndex={0}
-            aria-label="Открыть фото профиля"
-            onClick={() => setLightboxOpen(true)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setLightboxOpen(true);
-              }
-            }}
-          >
-            {user?.profilePhoto ? (
-              <Image
-                className={styles.avatar}
-                src={user.profilePhoto || link}
-                alt={user?.name || 'Профиль'}
-                width={80}
-                height={80}
-                priority
-              />
-            ) : (
-              <div className={styles.avatarFallback}>{initials}</div>
-            )}
-            {/* Убираем карандаш - редактирование фото происходит в EditProfile */}
-          </div>
-
-          <div className={styles.meta}>
-            <div className={styles.name}>{user?.name || authUser?.name || 'Пользователь'}</div>
-            <div className={styles.sub}>
-              <IoCallOutline size={16} />
-              <span>{user?.phone || authUser?.phone || '+996'}</span>
-            </div>
-          </div>
-
-          <Link href="/settings" className={styles.editBtn} prefetch={true}>
-            Редактировать
-          </Link>
-        </div>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {isEditing ? (
+          <EditProfile user={user} onSave={handleSaveProfile} onCancel={handleCancelEdit} />
+        ) : (
+          <SellerProfile
+            user={user}
+            onEditProfile={handleEditProfile}
+            onBecomeSeller={handleBecomeSeller}
+          />
+        )}
       </div>
 
-      {/* разделы */}
-      <nav className={styles.list}>
-        <Link href="/orders" className={styles.item} prefetch={true}>
-          <div className={styles.icon}>
-            <IoBagHandleOutline size={20} />
-          </div>
-          <span>Мои заказы</span>
-          <IoChevronForward className={styles.chev} size={18} />
-        </Link>
-
-        <Link href="/favorites" className={styles.item} prefetch={true}>
-          <div className={styles.icon}>
-            <IoHeartOutline size={20} />
-          </div>
-          <span>Избранное</span>
-          <IoChevronForward className={styles.chev} size={18} />
-        </Link>
-
-        {/* Линия-разделитель и кнопка "Стать продавцом" - показываем только для buyer */}
-        {actualRole === 'buyer' && (
-          <>
-            <div className={styles.separator} />
-            <button
-              onClick={handleBecomeSellerClick}
-              className={`${styles.item} ${styles.becomeSellerBtn}`}
-              disabled={becomeSellerState?.isLoading}
-            >
-              <div className={styles.icon}>
-                <IoStorefrontOutline size={20} />
-              </div>
-              <span>{becomeSellerState?.isLoading ? 'Обработка...' : 'Стать продавцом'}</span>
-              <IoChevronForward className={styles.chev} size={18} />
-            </button>
-          </>
-        )}
-
-        <Link href="/settings" className={styles.item} prefetch={true}>
-          <div className={styles.icon}>
-            <IoSettingsOutline size={20} />
-          </div>
-          <span>Настройки</span>
-          <IoChevronForward className={styles.chev} size={18} />
-        </Link>
-
-        <Link href="/support" className={styles.item} prefetch={true}>
-          <div className={styles.icon}>
-            <IoHelpCircleOutline size={20} />
-          </div>
-          <span>Поддержка</span>
-          <IoChevronForward className={styles.chev} size={18} />
-        </Link>
-      </nav>
-
-      {/* Удаляю кнопку выхода */}
-      <button className={styles.logout} onClick={logoutFn}>
-        Выйти
-      </button>
-
-      {/* Убираем input для загрузки фото - редактирование происходит в EditProfile */}
-
-      {/* лайтбокс */}
-      {lightboxOpen && (
-        <div
-          className={styles.lightbox}
-          role="button"
-          aria-label="Закрыть просмотр фото"
-          onClick={() => setLightboxOpen(false)}
-          onKeyDown={e => {
-            if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
-              setLightboxOpen(false);
-            }
-          }}
-          tabIndex={0}
-        >
-          <Image
-            className={styles.lightboxImg}
-            src={link || ''}
-            alt="Фото профиля"
-            width={400}
-            height={400}
-            onClick={e => e.stopPropagation()}
-            tabIndex={0}
-          />
-          <button
-            className={styles.lightboxClose}
-            type="button"
-            aria-label="Закрыть"
-            onClick={() => setLightboxOpen(false)}
-          >
-            <IoClose size={22} />
-          </button>
-        </div>
+      {showBecomeSeller && (
+        <BecomeSellerModal
+          isOpen={showBecomeSeller}
+          onClose={() => setShowBecomeSeller(false)}
+          onSuccess={handleBecomeSellerSuccess}
+        />
       )}
-
-      {/* Модал для становления продавцом */}
-      <BecomeSellerModal
-        isOpen={becomeSellerModalOpen}
-        onClose={() => setBecomeSellerModalOpen(false)}
-        userPhone={user?.phone || authUser?.phone}
-      />
-    </section>
+    </div>
   );
 }

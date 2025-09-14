@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
 import CategoryIcon from '@/components/ui/CategoryIcon/CategoryIcon';
-import { useCategoryContext } from '@/contexts/CategoryContext';
 import { useCategories } from '@/hooks/useCategories';
 import Link from 'next/link';
 
@@ -12,10 +11,11 @@ import styles from './SideBar.module.scss';
 const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
   const [visible, setVisible] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('Все');
+  const [hoveredCategoryId, setHoveredCategoryId] = useState(null);
+  const [hoveredCategoryTop, setHoveredCategoryTop] = useState(0);
 
-  // Получаем корневые категории
-  const { rootCategories, rootCategoriesLoading, fetchRootCategories } = useCategories();
+  // Получаем категории
+  const { rootCategories, fetchChildCategories, childCategories } = useCategories();
 
   // helpers
   const lockBody = useCallback(() => {
@@ -72,28 +72,10 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
     }
   }, [isOpen, shouldRender, lockBody, unlockBody]);
 
-  // Загрузка категорий при открытии сайдбара
-  useEffect(() => {
-    if (isOpen && rootCategories.length === 0 && !rootCategoriesLoading) {
-      fetchRootCategories();
-    }
-  }, [isOpen, rootCategories.length, rootCategoriesLoading, fetchRootCategories]);
-
-  // Отслеживаем изменения URL для определения выбранной категории
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      const categoryFromUrl = urlParams.get('category');
-      if (categoryFromUrl) {
-        setSelectedCategory(decodeURIComponent(categoryFromUrl));
-      } else {
-        setSelectedCategory('Все');
-      }
-    }
-  }, [isOpen]);
-
   // Отдельный useEffect для обработчиков событий
   useEffect(() => {
+    if (!onClose) return; // Проверяем, что onClose существует
+
     const onResize = () => {
       if (window.innerWidth <= 1023 && isOpen) {
         onClose();
@@ -133,54 +115,73 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
       />
       <div className={`${styles.sidebarBox} ${visible ? styles.sidebarBoxVisible : ''}`}>
         <nav className={styles.navigation}>
-          {rootCategoriesLoading ? (
-            <div className={styles.loading}>
-              <span>Загрузка категорий...</span>
-            </div>
-          ) : (
-            <>
-              {/* Кнопка "Все" */}
-              <Link
-                href="/"
-                className={`${styles.categoryItem} ${selectedCategory === 'Все' ? styles.categoryItemActive : ''}`}
-                onClick={e => {
-                  e.preventDefault();
-                  if (onCategorySelect) {
-                    onCategorySelect('Все');
-                  }
+          <div className={styles.sidebarContent}>
+            {/* Кнопка "Главная страница" */}
+            <div className={styles.categoryItem}>
+              <button
+                className={styles.categoryButton}
+                onClick={() => {
+                  if (onCategorySelect) onCategorySelect('Все');
                   onClose();
                 }}
-                prefetch={true}
               >
-                <div className={styles.iconWrapper}>
-                  <span style={{ fontSize: '20px' }}>🏠</span>
+                <div className={styles.categoryIconWrapper}>
+                  <CategoryIcon categoryName="Главная страница" size={20} />
                 </div>
-                <span>Все</span>
-              </Link>
+                <span>Главная страница</span>
+                <span className={styles.arrow}>›</span>
+              </button>
+            </div>
 
-              {/* Список категорий */}
-              {rootCategories.map(category => (
-                <Link
-                  key={category.id}
-                  href={`/category/${category.id}`}
-                  className={`${styles.categoryItem} ${selectedCategory === category.name ? styles.categoryItemActive : ''}`}
-                  onClick={e => {
-                    e.preventDefault();
-                    if (onCategorySelect) {
-                      onCategorySelect(category.name);
-                    }
+            {/* Категории с подкатегориями при наведении */}
+            {rootCategories.map(category => (
+              <div
+                key={category.id}
+                className={styles.categoryItem}
+                onMouseEnter={e => {
+                  setHoveredCategoryId(category.id);
+                  setHoveredCategoryTop(e.currentTarget.offsetTop);
+                  fetchChildCategories(category.id);
+                }}
+                onMouseLeave={() => setHoveredCategoryId(null)}
+              >
+                <button
+                  className={styles.categoryButton}
+                  onClick={() => {
+                    if (onCategorySelect) onCategorySelect(category.name);
                     onClose();
                   }}
-                  prefetch={true}
                 >
-                  <div className={styles.iconWrapper}>
+                  <div className={styles.categoryIconWrapper}>
                     <CategoryIcon categoryName={category.name} size={20} />
                   </div>
                   <span>{category.name}</span>
-                </Link>
-              ))}
-            </>
-          )}
+                  <span className={styles.arrow}>›</span>
+                </button>
+
+                {/* Подкатегории при наведении */}
+                {hoveredCategoryId === category.id && childCategories[category.id] && (
+                  <div
+                    className={styles.subcategories}
+                    style={{ '--category-top': `${hoveredCategoryTop}px` }}
+                  >
+                    {childCategories[category.id].map((subcategory, index) => (
+                      <button
+                        key={subcategory.id || `subcategory-${category.id}-${index}`}
+                        className={styles.subcategoryButton}
+                        onClick={() => {
+                          if (onCategorySelect) onCategorySelect(subcategory.name);
+                          onClose();
+                        }}
+                      >
+                        <span>{subcategory.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </nav>
       </div>
     </>

@@ -1,29 +1,44 @@
 'use client';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 
-import CategoriesScroll from '@/components/categories/CategoriesScroll';
+import CategoryScrollNew from '@/components/categories/CategoryScrollNew';
 import { ProductCard, ProductCardSkeleton } from '@/components/ui';
 import { useCategoryContext } from '@/contexts/CategoryContext';
 import { useCategories } from '@/hooks/useCategories';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useProducts } from '@/hooks/useProducts';
+import { GetCategory } from '@/store/thunks/productThunks';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 
 import styles from './HomePage.module.scss';
 
 export const HomePages = () => {
   const router = useRouter();
+  const dispatch = useDispatch();
   const searchParams = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState('Все');
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const [subcategories, setSubcategories] = useState([]);
+  const [showSubcategories, setShowSubcategories] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchMode, setIsSearchMode] = useState(false);
 
   // Получаем данные пользователя из Redux
   const { user, isAuth } = useSelector(state => state.auth);
 
   // Получаем категории
-  const { rootCategories } = useCategories();
+  const {
+    rootCategories,
+    visibleCategories,
+    navigateToCategory,
+    goBackCategory,
+    goToBreadcrumb,
+    categoryStack,
+    activeCategory,
+    fetchRootCategories,
+    rootCategoriesLoading,
+  } = useCategories();
 
   // Получаем контекст для управления категориями
   const { registerCategoryHandler, unregisterCategoryHandler } = useCategoryContext();
@@ -33,47 +48,37 @@ export const HomePages = () => {
     recommended,
     all,
     byCategory,
+    search,
     fetchRecommendedProducts,
     fetchAllProducts,
     fetchProductsByCategory,
+    searchProducts,
     loadMoreRecommended,
     loadMoreAll,
     loadMoreByCategory,
+    loadMoreSearch,
+    clearSearchResults,
   } = useProducts();
-
-  // Проверяем размер экрана для отображения категорий только на мобильных устройствах
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 1024);
-    };
-
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
 
   // Мемоизируем отфильтрованные продукты для оптимизации производительности
   const filteredProducts = useMemo(() => {
-    console.log('filteredProducts calculation:', {
-      selectedCategory,
-      recommendedProducts: recommended?.products?.length,
-      byCategoryProducts: byCategory.products?.length,
-      byCategoryProductsArray: byCategory.products,
-      byCategoryProductsType: typeof byCategory.products,
-      byCategoryProductsIsArray: Array.isArray(byCategory.products),
-    });
-
-    if (selectedCategory === 'Все') {
-      const result = recommended?.products || [];
-      console.log('Returning recommended products:', result);
-      return result;
+    if (isSearchMode && searchQuery.trim()) {
+      return search?.products || [];
     }
 
-    const result = Array.isArray(byCategory.products) ? byCategory.products : [];
-    console.log('Returning byCategory products:', result);
-    return result;
-  }, [selectedCategory, recommended?.products, byCategory.products]);
+    if (selectedCategory === 'Все') {
+      return recommended?.products || [];
+    }
+
+    return Array.isArray(byCategory.products) ? byCategory.products : [];
+  }, [
+    isSearchMode,
+    searchQuery,
+    search?.products,
+    selectedCategory,
+    recommended?.products,
+    byCategory.products,
+  ]);
 
   // Получаем visitorId для использования в других функциях
   const getVisitorId = useCallback(() => {
@@ -87,101 +92,186 @@ export const HomePages = () => {
 
   // ЕДИНСТВЕННЫЙ useEffect для всех загрузок данных
   useEffect(() => {
-    console.log('HomePage useEffect triggered:', {
-      selectedCategory,
-      selectedCategoryId,
-      byCategoryCategoryId: byCategory.categoryId,
-      byCategoryProducts: byCategory.products?.length,
-      recommendedProducts: recommended?.products?.length,
-    });
-
     if (selectedCategory === 'Все') {
       // Загружаем рекомендованные товары для главной страницы
       if (!recommended?.products || recommended.products.length === 0) {
         const userId = user?.id;
-        const visitorId = userId ? null : getVisitorId();
+        const visitorId = getVisitorId();
         console.log('Fetching recommended products:', { userId, visitorId });
         fetchRecommendedProducts({ userId, visitorId, page: 1, limit: 20 });
       }
     } else {
       // Загружаем товары по категории
       if (selectedCategoryId) {
-        console.log('Fetching products by category:', {
-          categoryId: selectedCategoryId,
-          currentByCategoryId: byCategory.categoryId,
-          shouldFetch: byCategory.categoryId !== selectedCategoryId,
-        });
-        fetchProductsByCategory({ categoryId: selectedCategoryId, page: 1, limit: 20 });
+        // Загружаем товары только если это новая категория или нет товаров
+        if (byCategory.categoryId !== selectedCategoryId || !byCategory.products?.length) {
+          fetchProductsByCategory({ categoryId: selectedCategoryId, page: 1, limit: 20 });
+        }
       }
     }
   }, [
     selectedCategory,
     selectedCategoryId,
-    recommended?.products,
+    recommended?.products?.length,
     byCategory.products?.length,
     byCategory.categoryId,
-    fetchRecommendedProducts,
+    user?.id,
     fetchProductsByCategory,
-    user,
+    fetchRecommendedProducts,
     getVisitorId,
+    recommended.products,
   ]);
 
   // Функция для автоматической загрузки следующей страницы
   const handleLoadMore = useCallback(() => {
-    if (selectedCategory === 'Все') {
+    if (isSearchMode && searchQuery.trim()) {
+      // Загружаем больше результатов поиска
+      loadMoreSearch();
+    } else if (selectedCategory === 'Все') {
       // Загружаем больше рекомендованных товаров
       const userId = user?.id;
-      const visitorId = userId ? null : getVisitorId();
+      const visitorId = getVisitorId();
       loadMoreRecommended({ userId, visitorId });
     } else {
       loadMoreByCategory();
     }
-  }, [selectedCategory, loadMoreByCategory, loadMoreRecommended, user, getVisitorId]);
+  }, [
+    isSearchMode,
+    searchQuery,
+    selectedCategory,
+    user?.id,
+    getVisitorId,
+    loadMoreByCategory,
+    loadMoreRecommended,
+    loadMoreSearch,
+  ]);
 
   // Хук для бесконечного скролла
   const { loadingRef } = useInfiniteScroll({
     onLoadMore: handleLoadMore,
-    hasMore: selectedCategory === 'Все' ? recommended?.hasMore : byCategory.hasMore,
-    isLoading: selectedCategory === 'Все' ? recommended?.isLoading : byCategory.isLoading,
+    hasMore:
+      isSearchMode && searchQuery.trim()
+        ? search?.hasMore
+        : selectedCategory === 'Все'
+          ? recommended?.hasMore
+          : byCategory.hasMore,
+    isLoading:
+      isSearchMode && searchQuery.trim()
+        ? search?.isLoading
+        : selectedCategory === 'Все'
+          ? recommended?.isLoading
+          : byCategory.isLoading,
     threshold: 200, // Начинаем загружать за 200px до конца
   });
 
-  // Инициализация категории из URL при загрузке страницы
+  // Инициализация категории и поиска из URL при загрузке страницы
   useEffect(() => {
     const categoryFromUrl = searchParams.get('category');
-    if (categoryFromUrl) {
-      setSelectedCategory(categoryFromUrl);
+    const searchFromUrl = searchParams.get('search');
+
+    if (searchFromUrl) {
+      setSearchQuery(searchFromUrl);
+      setIsSearchMode(true);
+      setSelectedCategory('Поиск');
+      searchProducts({ query: searchFromUrl, page: 1, limit: 20 });
+    } else {
+      // Если нет параметра поиска, сбрасываем режим поиска
+      setIsSearchMode(false);
+      setSearchQuery('');
+      clearSearchResults();
+
+      if (categoryFromUrl) {
+        // Находим категорию по названию и устанавливаем её
+        const categories = Array.isArray(rootCategories) ? rootCategories : [];
+        const category = categories.find(cat => cat.name === categoryFromUrl);
+        if (category) {
+          setSelectedCategoryId(category.id);
+          setSelectedCategory(categoryFromUrl);
+          navigateToCategory(category.id, categoryFromUrl);
+        } else {
+          setSelectedCategory('Все');
+        }
+      } else {
+        setSelectedCategory('Все');
+      }
     }
-  }, [searchParams]);
+  }, [searchParams, searchProducts, clearSearchResults, rootCategories, navigateToCategory]);
 
   // Обработчик выбора категории с оптимизированной навигацией
   const handleCategorySelect = useCallback(
     async categoryName => {
-      console.log('handleCategorySelect called with:', categoryName);
       setSelectedCategory(categoryName);
 
       if (categoryName === 'Все') {
         setSelectedCategoryId(null);
+        setShowSubcategories(false);
+        setSubcategories([]);
+        // Сбрасываем стек категорий к корневому уровню
+        goToBreadcrumb(0);
         router.replace('/', { scroll: false });
       } else {
         // Находим ID категории по названию
-        const category = rootCategories.find(cat => cat.name === categoryName);
-        console.log('Found category:', category);
+        const categories = Array.isArray(rootCategories) ? rootCategories : [];
+        const category = categories.find(cat => cat.name === categoryName);
         if (category) {
           setSelectedCategoryId(category.id);
+          setShowSubcategories(true);
           router.replace(`/?category=${encodeURIComponent(categoryName)}`, { scroll: false });
-        } else {
-          console.error(
-            'Category not found:',
-            categoryName,
-            'Available categories:',
-            rootCategories,
-          );
         }
       }
     },
-    [router, rootCategories],
+    [router, rootCategories, goToBreadcrumb],
   );
+
+  // Обработчик для сайдбара
+  const handleSidebarCategorySelect = useCallback(
+    categoryName => {
+      handleCategorySelect(categoryName);
+    },
+    [handleCategorySelect],
+  );
+
+  // Обработчик выбора подкатегории
+  const handleSubcategorySelect = useCallback(
+    (subcategoryId, subcategoryName, parentCategoryId, parentCategoryName) => {
+      setSelectedCategoryId(subcategoryId);
+      setSelectedCategory(subcategoryName);
+
+      // Загружаем товары подкатегории
+      fetchProductsByCategory({ categoryId: subcategoryId, page: 1, limit: 20 });
+      // Обновляем URL с подкатегорией
+      router.replace(`/?category=${encodeURIComponent(subcategoryName)}`, { scroll: false });
+    },
+    [fetchProductsByCategory, router],
+  );
+
+  // Обработчик поиска
+  const handleSearch = useCallback(
+    query => {
+      setSearchQuery(query);
+      if (query.trim()) {
+        setIsSearchMode(true);
+        setSelectedCategory('Поиск');
+        searchProducts({ query: query.trim(), page: 1, limit: 20 });
+      } else {
+        setIsSearchMode(false);
+        setSelectedCategory('Все');
+      }
+    },
+    [searchProducts],
+  );
+
+  // Обработчик очистки поиска
+  const handleClearSearch = useCallback(() => {
+    setSearchQuery('');
+    setIsSearchMode(false);
+    setSelectedCategory('Все');
+  }, []);
+
+  // Обработчик кнопки "Назад"
+  const handleBack = useCallback(() => {
+    goBackCategory();
+  }, [goBackCategory]);
 
   // Регистрируем обработчик в контексте при монтировании компонента
   useEffect(() => {
@@ -190,29 +280,108 @@ export const HomePages = () => {
     return () => {
       unregisterCategoryHandler();
     };
-  }, [handleCategorySelect, registerCategoryHandler, unregisterCategoryHandler]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Убираем зависимости, чтобы избежать бесконечного цикла
+
+  // Загружаем корневые категории при инициализации
+  useEffect(() => {
+    if (rootCategories.length === 0) {
+      fetchRootCategories();
+    }
+  }, [fetchRootCategories, rootCategories.length]);
+
+  // Убираем старую логику с подкатегориями
 
   return (
     <div className={styles.homePage}>
-      {/* Категории отображаются только на мобильных устройствах (ширина < 1024px) */}
-      {isMobile && (
-        <CategoriesScroll
-          onCategorySelect={handleCategorySelect}
-          activeCategory={selectedCategory}
+      {/* Горизонтальный скролл категорий для мобилки */}
+      <div className={styles.categoriesContainer}>
+        <CategoryScrollNew
+          activeCategory={selectedCategoryId}
+          setActiveCategory={categoryId => {
+            setSelectedCategoryId(categoryId);
+            if (categoryId) {
+              const category = rootCategories.find(cat => cat.id === categoryId);
+              if (category) {
+                setSelectedCategory(category.name);
+                // Загружаем товары этой категории
+                fetchProductsByCategory({ categoryId: categoryId, page: 1, limit: 20 });
+                router.replace(`/?category=${encodeURIComponent(category.name)}`, {
+                  scroll: false,
+                });
+              }
+            } else {
+              setSelectedCategory('Все');
+              // Загружаем рекомендуемые товары
+              fetchRecommendedProducts({ page: 1, limit: 20 });
+              router.replace('/', { scroll: false });
+            }
+          }}
         />
-      )}
+      </div>
 
-      {/* Сетка товаров */}
+      {/* Основной контент - товары */}
       <div className={styles.grid}>
-        {filteredProducts.length > 0 ? (
+        {isSearchMode && searchQuery.trim() ? (
+          // Режим поиска
+          filteredProducts.length > 0 ? (
+            <>
+              <div className={styles.searchResultsHeader}>
+                <h2>Результаты поиска по запросу: &quot;{searchQuery}&quot;</h2>
+                <p>Найдено товаров: {search?.totalProducts || filteredProducts.length}</p>
+              </div>
+              {filteredProducts.map((product, idx) => (
+                <ProductCard key={`${product.id}-${idx}`} product={product} />
+              ))}
+
+              {/* Показываем скелетоны во время загрузки новых товаров */}
+              {search.isLoading &&
+                Array.from({ length: 4 }).map((_, idx) => (
+                  <ProductCardSkeleton key={`loading-skeleton-${idx}`} />
+                ))}
+            </>
+          ) : (
+            // Показываем скелетоны во время первоначальной загрузки
+            <div className={styles.searchResultsHeader}>
+              <h2>Результаты поиска по запросу: &quot;{searchQuery}&quot;</h2>
+              {search.isLoading ? (
+                Array.from({ length: 8 }).map((_, idx) => (
+                  <ProductCardSkeleton key={`initial-skeleton-${idx}`} />
+                ))
+              ) : (
+                <p>По вашему запросу ничего не найдено</p>
+              )}
+            </div>
+          )
+        ) : selectedCategory === 'Все' ? (
+          // Показываем рекомендованные товары для главной страницы
+          filteredProducts.length > 0 ? (
+            <>
+              {filteredProducts.map((product, idx) => (
+                <ProductCard key={`${product.id}-${idx}`} product={product} />
+              ))}
+
+              {/* Показываем скелетоны во время загрузки новых товаров */}
+              {recommended.isLoading &&
+                Array.from({ length: 4 }).map((_, idx) => (
+                  <ProductCardSkeleton key={`loading-skeleton-${idx}`} />
+                ))}
+            </>
+          ) : (
+            // Показываем скелетоны во время первоначальной загрузки
+            Array.from({ length: 8 }).map((_, idx) => (
+              <ProductCardSkeleton key={`initial-skeleton-${idx}`} />
+            ))
+          )
+        ) : // Показываем товары
+        filteredProducts.length > 0 ? (
           <>
             {filteredProducts.map((product, idx) => (
               <ProductCard key={`${product.id}-${idx}`} product={product} />
             ))}
 
             {/* Показываем скелетоны во время загрузки новых товаров */}
-            {((selectedCategory === 'Все' && recommended.isLoading) ||
-              (selectedCategory !== 'Все' && byCategory.isLoading)) &&
+            {byCategory.isLoading &&
               Array.from({ length: 4 }).map((_, idx) => (
                 <ProductCardSkeleton key={`loading-skeleton-${idx}`} />
               ))}
@@ -226,11 +395,13 @@ export const HomePages = () => {
       </div>
 
       {/* Элемент для автоматической загрузки при скролле */}
-      {((selectedCategory === 'Все' && recommended.hasMore) ||
+      {((isSearchMode && searchQuery.trim() && search?.hasMore) ||
+        (selectedCategory === 'Все' && recommended.hasMore) ||
         (selectedCategory !== 'Все' && byCategory.hasMore)) && (
         <div ref={loadingRef} className={styles.autoLoadTrigger}>
           {/* Показываем лоадер во время загрузки */}
-          {((selectedCategory === 'Все' && recommended.isLoading) ||
+          {((isSearchMode && searchQuery.trim() && search?.isLoading) ||
+            (selectedCategory === 'Все' && recommended.isLoading) ||
             (selectedCategory !== 'Все' && byCategory.isLoading)) && (
             <div className={styles.autoLoadLoader}>
               <div className={styles.spinner}></div>
