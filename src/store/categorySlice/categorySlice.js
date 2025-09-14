@@ -81,7 +81,7 @@ const categorySlice = createSlice({
 
         const ids = categories.map(c => c.id).filter(Boolean);
         const key = parentId === undefined ? 'root' : parentId;
-        state.childrenById[key] = ids;
+        state.childrenById[key] = categories; // Сохраняем полные объекты, а не только ID
 
         // НЕ обновляем rootIds для вложенных категорий!
       })

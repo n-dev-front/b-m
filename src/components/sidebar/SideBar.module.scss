@@ -89,13 +89,13 @@
 
 .subcategories {
   position: fixed;
-  left: 250px; // Ширина сайдбара
+  left: 310px; // Ширина сайдбара (310px)
   top: calc(var(--header-h, 76px) + var(--category-top, 0px));
   background: white;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 1000;
+  z-index: 1002; // Выше сайдбара
   min-width: 250px;
   max-width: 300px;
   max-height: 400px;

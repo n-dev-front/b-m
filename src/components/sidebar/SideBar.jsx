@@ -13,9 +13,27 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
   const [shouldRender, setShouldRender] = useState(false);
   const [hoveredCategoryId, setHoveredCategoryId] = useState(null);
   const [hoveredCategoryTop, setHoveredCategoryTop] = useState(0);
+  const [hideTimeout, setHideTimeout] = useState(null);
 
   // Получаем категории
   const { rootCategories, fetchChildCategories, childCategories } = useCategories();
+
+  // Функции для управления задержкой скрытия подкатегорий
+  const clearHideTimeout = useCallback(() => {
+    if (hideTimeout) {
+      clearTimeout(hideTimeout);
+      setHideTimeout(null);
+    }
+  }, [hideTimeout]);
+
+  const scheduleHide = useCallback(() => {
+    clearHideTimeout();
+    const timeout = setTimeout(() => {
+      setHoveredCategoryId(null);
+      setHideTimeout(null);
+    }, 300); // 300ms задержка как на Wildberries
+    setHideTimeout(timeout);
+  }, [clearHideTimeout]);
 
   // helpers
   const lockBody = useCallback(() => {
@@ -93,6 +111,7 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
       unlockBody(); // на всякий — вернуть состояние body
+      clearHideTimeout(); // Очищаем таймер при размонтировании
     };
   }, [isOpen, onClose, unlockBody]);
 
@@ -139,11 +158,14 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
                 key={category.id}
                 className={styles.categoryItem}
                 onMouseEnter={e => {
+                  clearHideTimeout(); // Отменяем скрытие
                   setHoveredCategoryId(category.id);
                   setHoveredCategoryTop(e.currentTarget.offsetTop);
                   fetchChildCategories(category.id);
                 }}
-                onMouseLeave={() => setHoveredCategoryId(null)}
+                onMouseLeave={() => {
+                  scheduleHide(); // Планируем скрытие с задержкой
+                }}
               >
                 <button
                   className={styles.categoryButton}
@@ -160,23 +182,31 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
                 </button>
 
                 {/* Подкатегории при наведении */}
-                {hoveredCategoryId === category.id && childCategories[category.id] && (
+                {hoveredCategoryId === category.id && (
                   <div
                     className={styles.subcategories}
                     style={{ '--category-top': `${hoveredCategoryTop}px` }}
+                    onMouseEnter={() => clearHideTimeout()} // Отменяем скрытие при наведении на подкатегории
+                    onMouseLeave={() => scheduleHide()} // Планируем скрытие при убирании мыши
                   >
-                    {childCategories[category.id].map((subcategory, index) => (
-                      <button
-                        key={subcategory.id || `subcategory-${category.id}-${index}`}
-                        className={styles.subcategoryButton}
-                        onClick={() => {
-                          if (onCategorySelect) onCategorySelect(subcategory.name);
-                          onClose();
-                        }}
-                      >
-                        <span>{subcategory.name}</span>
-                      </button>
-                    ))}
+                    {childCategories[category.id] && childCategories[category.id].length > 0 ? (
+                      childCategories[category.id].map((subcategory, index) => (
+                        <button
+                          key={subcategory.id || `subcategory-${category.id}-${index}`}
+                          className={styles.subcategoryButton}
+                          onClick={() => {
+                            if (onCategorySelect) onCategorySelect(subcategory.name);
+                            onClose();
+                          }}
+                        >
+                          <span>{subcategory.name}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <div style={{ padding: '10px 16px', color: '#666', fontSize: '13px' }}>
+                        Загрузка подкатегорий...
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

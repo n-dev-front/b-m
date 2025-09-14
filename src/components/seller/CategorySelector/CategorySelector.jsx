@@ -35,32 +35,14 @@ const CategorySelector = ({ selectedCategoryId, onCategorySelect, onClose }) => 
 
     if (currentParentId === null) {
       categories = rootCategories || [];
-      console.log('CategorySelector: Getting root categories:', {
-        rootCategories,
-        currentParentId,
-        categories,
-      });
     } else {
       // Безопасно получаем дочерние категории
       if (!childCategories || typeof childCategories !== 'object') {
-        console.log('CategorySelector: childCategories is invalid:', {
-          childCategories,
-          currentParentId,
-        });
         return [];
       }
 
-      // childCategories[currentParentId] содержит массив ID, нужно преобразовать в полные объекты
-      const childIds = childCategories[currentParentId] || [];
-      categories = childIds.map(id => byId[id]).filter(Boolean);
-
-      console.log('CategorySelector: Getting child categories:', {
-        childCategories,
-        currentParentId,
-        childIds,
-        byIdKeys: Object.keys(byId),
-        categories,
-      });
+      // childCategories[currentParentId] теперь содержит полные объекты
+      categories = childCategories[currentParentId] || [];
     }
 
     // Фильтруем только валидные категории с name
@@ -72,37 +54,22 @@ const CategorySelector = ({ selectedCategoryId, onCategorySelect, onClose }) => 
         category.name.trim() !== '',
     );
 
-    console.log('CategorySelector: Filtered categories:', {
-      original: categories,
-      filtered: filteredCategories,
-    });
-
     return filteredCategories;
   };
 
   // Обработка клика по категории
   const handleCategoryClick = async category => {
-    console.log('CategorySelector: Category clicked:', { category, currentParentId });
-
     if (category.isRoot) {
       // Это корневая категория, загружаем подкатегории
-      console.log('CategorySelector: Loading child categories for:', category.id);
       setCurrentParentId(category.id);
       setCategoryPath(prev => [...prev, category]);
 
       // Безопасно проверяем наличие дочерних категорий
       if (!childCategories || !childCategories[category.id]) {
-        console.log('CategorySelector: Fetching child categories...');
         await fetchChildCategories(category.id);
-      } else {
-        console.log(
-          'CategorySelector: Child categories already loaded:',
-          childCategories[category.id],
-        );
       }
     } else {
       // Это конечная категория, выбираем её
-      console.log('CategorySelector: Selecting final category:', category);
       onCategorySelect(category);
     }
   };
