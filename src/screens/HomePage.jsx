@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 import CategoryScrollNew from '@/components/categories/CategoryScrollNew';
 import { ProductCard, ProductCardSkeleton } from '@/components/ui';
@@ -23,6 +23,7 @@ export const HomePages = () => {
   const [showSubcategories, setShowSubcategories] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchMode, setIsSearchMode] = useState(false);
+  const isInitialized = useRef(false);
 
   // Получаем данные пользователя из Redux
   const { user, isAuth } = useSelector(state => state.auth);
@@ -112,9 +113,8 @@ export const HomePages = () => {
   }, [
     selectedCategory,
     selectedCategoryId,
-    recommended?.products?.length,
-    byCategory.products?.length,
     byCategory.categoryId,
+    byCategory.products?.length,
     user?.id,
     fetchProductsByCategory,
     fetchRecommendedProducts,
@@ -166,6 +166,8 @@ export const HomePages = () => {
 
   // Инициализация категории и поиска из URL при загрузке страницы
   useEffect(() => {
+    if (isInitialized.current) return;
+
     const categoryFromUrl = searchParams.get('category');
     const searchFromUrl = searchParams.get('search');
 
@@ -195,7 +197,10 @@ export const HomePages = () => {
         setSelectedCategory('Все');
       }
     }
-  }, [searchParams, searchProducts, clearSearchResults, rootCategories, navigateToCategory]);
+
+    isInitialized.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, rootCategories, navigateToCategory]);
 
   // Обработчик выбора категории с оптимизированной навигацией
   const handleCategorySelect = useCallback(
