@@ -161,7 +161,12 @@ const Sidebar = ({ isOpen, onClose, onCategorySelect }) => {
                 onMouseEnter={e => {
                   clearHideTimeout(); // Отменяем скрытие
                   setHoveredCategoryId(category.id);
-                  setHoveredCategoryTop(e.currentTarget.offsetTop);
+                  // Используем getBoundingClientRect для точного позиционирования
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const headerHeight = 76; // Высота header
+                  const sidebarTop = headerHeight; // Верхняя граница сайдбара
+                  const categoryTop = rect.top - sidebarTop;
+                  setHoveredCategoryTop(categoryTop);
                   fetchChildCategories(category.id);
                 }}
                 onMouseLeave={() => {

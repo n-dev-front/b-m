@@ -90,7 +90,7 @@
 .subcategories {
   position: fixed;
   left: 310px; // Ширина сайдбара (310px)
-  top: calc(var(--header-h, 76px) + var(--category-top, 0px));
+  top: calc(var(--header-h, 76px) + var(--category-top, 0px) + 8px); // Добавляем 8px отступ сверху
   background: white;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
