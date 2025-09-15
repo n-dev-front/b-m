@@ -243,6 +243,95 @@ export const getSellerProductsThunk = createAsyncThunk(
   },
 );
 
+// Добавить или удалить товар из избранного
+export const toggleFavoriteThunk = createAsyncThunk(
+  'favorites/toggle',
+  async ({ productId, productData }, { rejectWithValue }) => {
+    try {
+      const { data } = await axiosInstance.post('/favorites', { productId });
+
+      // Возвращаем данные с информацией о товаре
+      return {
+        ...data,
+        productId,
+        productData,
+      };
+    } catch (err) {
+      console.error('Toggle favorite error:', {
+        status: err.response?.status,
+        data: err.response?.data,
+        message: err.message,
+      });
+      return rejectWithValue(err.response?.data?.message || 'Ошибка изменения избранного');
+    }
+  },
+);
+
+// Получить список избранных товаров пользователя
+export const getFavoritesThunk = createAsyncThunk(
+  'favorites/getFavorites',
+  async ({ offset = 0, limit = 20 } = {}, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams();
+      params.append('offset', offset);
+      params.append('limit', limit);
+
+      const { data } = await axiosInstance.get(`/favorites-user?${params.toString()}`);
+      return data;
+    } catch (err) {
+      console.error('Get favorites error:', {
+        status: err.response?.status,
+        data: err.response?.data,
+        message: err.message,
+      });
+      return rejectWithValue(err.response?.data?.message || 'Ошибка получения избранного');
+    }
+  },
+);
+
+// Очистить все избранные товары на сервере
+export const clearAllFavoritesThunk = createAsyncThunk(
+  'favorites/clearAll',
+  async (_, { rejectWithValue }) => {
+    try {
+      // Сначала получаем все избранные товары
+      const { data: favoritesData } = await axiosInstance.get(
+        '/favorites-user?offset=0&limit=1000',
+      );
+      const favorites = favoritesData.favorites || [];
+
+      if (favorites.length === 0) {
+        return { message: 'No favorites to clear', clearedCount: 0 };
+      }
+
+      // Удаляем каждый товар по отдельности
+      const deletePromises = favorites.map(favorite =>
+        axiosInstance.post('/favorites', { productId: favorite.id }),
+      );
+
+      const results = await Promise.allSettled(deletePromises);
+
+      // Подсчитываем успешно удаленные
+      const successfulDeletes = results.filter(
+        result => result.status === 'fulfilled' && result.value.data?.isFavorite === false,
+      ).length;
+
+      return {
+        message: `Cleared ${successfulDeletes} favorites`,
+        clearedCount: successfulDeletes,
+        totalCount: favorites.length,
+      };
+    } catch (err) {
+      console.error('Clear all favorites error:', {
+        status: err.response?.status,
+        data: err.response?.data,
+        message: err.message,
+      });
+      return rejectWithValue(err.response?.data?.message || 'Ошибка очистки избранного');
+    }
+  },
+);
+
 // Получение продукта с фиксацией интереса
 export const getProductWithInterestThunk = createAsyncThunk(
   'products/getWithInterest',

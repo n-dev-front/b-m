@@ -1,69 +1,68 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useCallback } from 'react';
 
 import { ProductCard } from '@/components/ui';
+import { useFavorites } from '@/hooks/useFavorites';
 
 import styles from './FavoritesComponent.module.scss';
 
 const FavoritesComponents = () => {
-  const [favorites, setFavorites] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const {
+    favorites,
+    total,
+    isLoading,
+    error,
+    hasMore,
+    loadFavorites,
+    toggleFavorite,
+    clearAllFavorites,
+    loadMoreFavorites,
+    syncWithServer,
+  } = useFavorites();
 
-  // Оптимизируем функции с useCallback
-  const loadFavorites = useCallback(() => {
-    try {
-      const storedFavorites = JSON.parse(localStorage.getItem('favorites') || '[]');
-      setFavorites(storedFavorites);
-    } catch (error) {
-      console.error('Ошибка загрузки избранного:', error);
-      setFavorites([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  // Загружаем избранное при монтировании компонента
+  useEffect(() => {
+    loadFavorites(0, 20);
+  }, [loadFavorites]);
+
+  // Redux Persist автоматически синхронизирует состояние между компонентами
+  // Дополнительные слушатели событий не нужны
 
   const removeFavorite = useCallback(
     productId => {
-      const newFavorites = favorites.filter(fav => fav.id !== productId);
-      localStorage.setItem('favorites', JSON.stringify(newFavorites));
-      setFavorites(newFavorites);
-
-      // Уведомляем другие компоненты об изменении
-      window.dispatchEvent(new Event('favoritesUpdated'));
+      toggleFavorite(productId);
     },
-    [favorites],
+    [toggleFavorite],
   );
 
-  const clearAllFavorites = useCallback(() => {
-    localStorage.removeItem('favorites');
-    setFavorites([]);
-    window.dispatchEvent(new Event('favoritesUpdated'));
-  }, []);
+  const handleClearAll = useCallback(async () => {
+    try {
+      await clearAllFavorites();
+      console.log('All favorites cleared successfully');
+    } catch (error) {
+      console.error('Error clearing favorites:', error);
+    }
+  }, [clearAllFavorites]);
 
-  useEffect(() => {
-    // Загружаем избранное из localStorage
-    loadFavorites();
-
-    // Слушаем изменения в localStorage
-    const handleStorageChange = () => {
-      loadFavorites();
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-
-    // Также слушаем custom event для обновления при изменениях на той же вкладке
-    window.addEventListener('favoritesUpdated', handleStorageChange);
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('favoritesUpdated', handleStorageChange);
-    };
-  }, [loadFavorites]);
-
-  if (isLoading) {
+  if (isLoading && favorites.length === 0) {
     return (
       <div className={styles.favoritesContainer}>
         <div className={styles.loading}>Загрузка избранного...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={styles.favoritesContainer}>
+        <div className={styles.error}>
+          <div className={styles.errorIcon}>⚠️</div>
+          <h3>Ошибка загрузки</h3>
+          <p>{error}</p>
+          <button onClick={() => loadFavorites(0, 20)} className={styles.retryBtn}>
+            Попробовать снова
+          </button>
+        </div>
       </div>
     );
   }
@@ -83,8 +82,8 @@ const FavoritesComponents = () => {
   return (
     <div className={styles.favoritesContainer}>
       <div className={styles.header}>
-        <h2>Избранное ({favorites.length})</h2>
-        <button className={styles.clearBtn} onClick={clearAllFavorites}>
+        <h2>Избранное ({total})</h2>
+        <button className={styles.clearBtn} onClick={handleClearAll}>
           Очистить все
         </button>
       </div>
@@ -96,6 +95,14 @@ const FavoritesComponents = () => {
           </div>
         ))}
       </div>
+
+      {hasMore && (
+        <div className={styles.loadMoreContainer}>
+          <button className={styles.loadMoreBtn} onClick={loadMoreFavorites} disabled={isLoading}>
+            {isLoading ? 'Загрузка...' : 'Загрузить еще'}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

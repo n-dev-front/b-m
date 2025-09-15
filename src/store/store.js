@@ -4,6 +4,7 @@ import storage from 'redux-persist/lib/storage'; // ❗ это нужно вме
 
 import addProductFormSlice from './addProductFormSlice/addProductFormSlice';
 import categorySlice from './categorySlice/categorySlice';
+import favoritesSlice from './favoritesSlice/favoritesSlice';
 import userProfileSlice from './pofileSlice/userProfileSlice';
 import productSlice from './productSlice/productSlice';
 import registerSlice from './registerSlice/registerSlice';
@@ -15,13 +16,19 @@ const rootReducer = combineReducers({
   [productSlice.name]: productSlice.reducer,
   [sellerSlice.name]: sellerSlice.reducer,
   [categorySlice.name]: categorySlice.reducer,
+  [favoritesSlice.name]: favoritesSlice.reducer,
   [addProductFormSlice.name]: addProductFormSlice.reducer,
 });
 
 const persistConfig = {
   key: 'root',
   storage, // ✅ это import from 'redux-persist/lib/storage'
-  whitelist: [registerSlice.name, userProfileSlice.name, addProductFormSlice.name],
+  whitelist: [
+    registerSlice.name,
+    userProfileSlice.name,
+    addProductFormSlice.name,
+    favoritesSlice.name,
+  ],
   debug: process.env.NODE_ENV === 'development',
   blackList: [], // если нужно исключить какие-то редьюсеры из персистирования
 };

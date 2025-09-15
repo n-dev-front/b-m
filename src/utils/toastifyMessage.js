@@ -20,6 +20,9 @@ export const toastifyMessage = ({
     case 'warning':
       toast(message, { ...toastOptions, icon: '⚠️' });
       break;
+    case 'info':
+      toast(message, { ...toastOptions, icon: 'ℹ️' });
+      break;
     default:
       toast(message, toastOptions);
   }

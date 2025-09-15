@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 
 import { Loader, Modal, ModalProduct, ProductCard, ProductCardSkeleton } from '@/components/ui';
+import { useFavorites } from '@/hooks/useFavorites';
 import { useProducts } from '@/hooks/useProducts';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -15,9 +16,9 @@ import styles from './ProductDetails.module.scss';
 
 export default function ProductDetails({ productId }) {
   const router = useRouter();
-  const [isFavorite, setIsFavorite] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const { isFavorite: checkIsFavorite, toggleFavorite } = useFavorites();
   const sliderRef = useRef(null);
 
   const {
@@ -77,13 +78,7 @@ export default function ProductDetails({ productId }) {
       prevProductIdRef.current = currentProduct.id;
       setActiveImageIdx(0);
 
-      // Проверяем избранное для текущего товара
-      try {
-        const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
-        setIsFavorite(favorites.some(fav => fav.id === currentProduct.id));
-      } catch {
-        setIsFavorite(false);
-      }
+      // Избранное теперь проверяется через useFavorites hook
     }
 
     // 4) Загружаем похожие товары (один раз на текущий productId)
@@ -132,25 +127,14 @@ export default function ProductDetails({ productId }) {
     fetchProductsByCategory,
   ]);
 
-  const toggleFavorite = useCallback(() => {
+  // Проверяем, есть ли товар в избранном
+  const isFavorite = current.product ? checkIsFavorite(current.product.id) : false;
+
+  const handleToggleFavorite = useCallback(() => {
     const product = current.product;
     if (!product) return;
-    try {
-      const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
-      if (isFavorite) {
-        const newFavorites = favorites.filter(fav => fav.id !== product.id);
-        localStorage.setItem('favorites', JSON.stringify(newFavorites));
-        setIsFavorite(false);
-      } else {
-        const newFavorites = [...favorites, product];
-        localStorage.setItem('favorites', JSON.stringify(newFavorites));
-        setIsFavorite(true);
-      }
-      window.dispatchEvent(new Event('favoritesUpdated'));
-    } catch {
-      // игнорируем ошибки localStorage
-    }
-  }, [current.product, isFavorite]);
+    toggleFavorite(product.id, product);
+  }, [current.product, toggleFavorite]);
 
   const handleLeaveApplication = useCallback(() => setShowModal(true), []);
   const handleConfirmApplication = useCallback(() => {
@@ -331,7 +315,7 @@ export default function ProductDetails({ productId }) {
             <button
               type="button"
               className={`${styles.favoriteBtn} ${isFavorite ? styles.active : ''}`}
-              onClick={toggleFavorite}
+              onClick={handleToggleFavorite}
               aria-label={isFavorite ? 'Удалить из избранного' : 'Добавить в избранное'}
             >
               {isFavorite ? <IoHeart size={22} /> : <IoHeartOutline size={22} />}
