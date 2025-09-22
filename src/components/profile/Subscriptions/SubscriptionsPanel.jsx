@@ -6,7 +6,12 @@ import { useSubscriptions } from '@/hooks/useSubscriptions';
 
 import styles from './SubscriptionsPanel.module.scss';
 
-export default function SubscriptionsPanel({ userId }) {
+export default function SubscriptionsPanel({
+  userId,
+  display = 'modal',
+  onShowSubscribers,
+  onShowSubscriptions,
+}) {
   const {
     isLoading,
     error,
@@ -27,14 +32,22 @@ export default function SubscriptionsPanel({ userId }) {
   const openSubscribers = useCallback(() => {
     if (!userId) return;
     loadSubscribers({ userId, offset: 0, limit: 20 });
-    setOpen('subs');
-  }, [userId, loadSubscribers]);
+    if (display === 'modal') {
+      setOpen('subs');
+    } else if (typeof onShowSubscribers === 'function') {
+      onShowSubscribers();
+    }
+  }, [userId, loadSubscribers, display, onShowSubscribers]);
 
   const openSubscriptions = useCallback(() => {
     if (!userId) return;
     loadSubscriptions({ userId, offset: 0, limit: 20 });
-    setOpen('subsOf');
-  }, [userId, loadSubscriptions]);
+    if (display === 'modal') {
+      setOpen('subsOf');
+    } else if (typeof onShowSubscriptions === 'function') {
+      onShowSubscriptions();
+    }
+  }, [userId, loadSubscriptions, display, onShowSubscriptions]);
 
   const closeModal = useCallback(() => setOpen(null), []);
 
@@ -60,7 +73,7 @@ export default function SubscriptionsPanel({ userId }) {
         <span className={styles.cardValue}>{totalSubscriptions || 0}</span>
       </button>
 
-      {open && (
+      {display === 'modal' && open && (
         <div className={styles.overlayWrapper}>
           {/* Кликаем только по самому оверлею, не по модалке */}
           <div

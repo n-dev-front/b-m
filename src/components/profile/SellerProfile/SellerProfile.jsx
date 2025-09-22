@@ -3,6 +3,8 @@
 import { useRef, useState, useEffect } from 'react';
 
 import AddProductModal from '@/components/product/add-product/AddProductModal';
+import UserList from '@/components/shopProfile/UserList';
+import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { logout } from '@/store/registerSlice/registerSlice';
 import { getUserProfileThunk, uploadProfilePhotoThunk } from '@/store/thunks/authThunks';
 import { getMyProductsThunk } from '@/store/thunks/productThunks';
@@ -28,6 +30,7 @@ import {
   IoAddOutline,
   IoEyeOutline,
   IoPeopleOutline,
+  IoPersonOutline,
   IoPersonAddOutline,
   IoLogOutOutline,
   IoEllipsisVerticalOutline,
@@ -57,7 +60,18 @@ export default function SellerProfile() {
   // Логируем данные для отладки
   console.log('myProducts:', myProducts);
 
-  const [activeTab, setActiveTab] = useState('products'); // 'products' или 'applications'
+  const [activeTab, setActiveTab] = useState('products'); // 'products' | 'applications' | 'subscribers' | 'subscriptions'
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mql = typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)') : null;
+    const onChange = e => setIsDesktop(!!e.matches);
+    if (mql) {
+      setIsDesktop(mql.matches);
+      mql.addEventListener('change', onChange);
+    }
+    return () => mql && mql.removeEventListener('change', onChange);
+  }, []);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [editingMode, setEditingMode] = useState(false);
   const [editingField, setEditingField] = useState(null);
@@ -72,6 +86,15 @@ export default function SellerProfile() {
   const [selectedProduct, setSelectedProduct] = useState(null);
 
   const userId = authUser?.id;
+
+  // Подписчики/подписки
+  const {
+    isLoading: isSubsLoading,
+    subscribers,
+    subscriptions,
+    loadSubscribers,
+    loadSubscriptions,
+  } = useSubscriptions();
 
   useEffect(() => {
     // Обновляем данные профиля при загрузке и фокусе на странице
@@ -111,6 +134,16 @@ export default function SellerProfile() {
       document.removeEventListener('click', handleClickOutside);
     };
   }, [dropdownOpen]);
+
+  // Подгружаем списки при переключении вкладок
+  useEffect(() => {
+    if (!userId) return;
+    if (activeTab === 'subscribers') {
+      loadSubscribers({ userId, offset: 0, limit: 20 });
+    } else if (activeTab === 'subscriptions') {
+      loadSubscriptions({ userId, offset: 0, limit: 20 });
+    }
+  }, [activeTab, userId, loadSubscribers, loadSubscriptions]);
 
   // Функции загрузки фото убраны - редактирование происходит в EditProfile
 
@@ -355,7 +388,7 @@ export default function SellerProfile() {
           <span className={styles.statLabel}>Товаров</span>
         </div>
 
-        <div className={styles.statCard}>
+        <div className={`${styles.statCard} ${styles.addProductDesktopRight}`}>
           <button
             className={styles.addProductBtn}
             onClick={() => setShowCategorySelector(true)}
@@ -368,7 +401,12 @@ export default function SellerProfile() {
 
         {/* Подписки/подписчики */}
         <div style={{ gridColumn: 'span 3' }}>
-          <SubscriptionsPanel userId={userId} />
+          <SubscriptionsPanel
+            userId={userId}
+            display="inline"
+            onShowSubscribers={() => setActiveTab('subscribers')}
+            onShowSubscriptions={() => setActiveTab('subscriptions')}
+          />
         </div>
       </div>
 
@@ -429,13 +467,29 @@ export default function SellerProfile() {
               className={`${styles.tab} ${activeTab === 'products' ? styles.active : ''}`}
               onClick={() => setActiveTab('products')}
             >
-              Продукты
+              <IoBagHandleOutline size={22} className={styles.tabIcon} />
+              <span className={styles.tabLabel}>Продукты</span>
             </button>
             <button
               className={`${styles.tab} ${activeTab === 'applications' ? styles.active : ''}`}
               onClick={() => setActiveTab('applications')}
             >
-              Заявка
+              <IoCreateOutline size={22} className={styles.tabIcon} />
+              <span className={styles.tabLabel}>Заявка</span>
+            </button>
+            <button
+              className={`${styles.tab} ${activeTab === 'subscribers' ? styles.active : ''}`}
+              onClick={() => setActiveTab('subscribers')}
+            >
+              <IoPeopleOutline size={22} className={styles.tabIcon} />
+              <span className={styles.tabLabel}>Подписчики</span>
+            </button>
+            <button
+              className={`${styles.tab} ${activeTab === 'subscriptions' ? styles.active : ''}`}
+              onClick={() => setActiveTab('subscriptions')}
+            >
+              <IoPersonAddOutline size={22} className={styles.tabIcon} />
+              <span className={styles.tabLabel}>Подписки</span>
             </button>
           </div>
         </div>
@@ -505,6 +559,14 @@ export default function SellerProfile() {
             <div className={styles.applicationsTab}>
               <p className={styles.emptyState}>Заявок пока нет</p>
             </div>
+          )}
+
+          {activeTab === 'subscribers' && (
+            <UserList list={subscribers} loading={isSubsLoading} emptyText="Пока нет подписчиков" />
+          )}
+
+          {activeTab === 'subscriptions' && (
+            <UserList list={subscriptions} loading={isSubsLoading} emptyText="Пока нет подписок" />
           )}
         </div>
       </div>
