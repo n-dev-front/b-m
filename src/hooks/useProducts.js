@@ -264,25 +264,30 @@ export const useProducts = () => {
   ]);
 
   // Загрузка следующей страницы продуктов продавца
-  const loadMoreSellerProducts = useCallback(() => {
-    if (sellerProducts.hasMore && !sellerProducts.isLoading) {
-      const nextPage = sellerProducts.page + 1;
-      dispatch(setPage({ type: 'sellerProducts', page: nextPage }));
-      fetchSellerProducts({
-        sellerId: sellerProducts.sellerId,
-        page: nextPage,
-        limit: sellerProducts.limit,
-      });
-    }
-  }, [
-    dispatch,
-    sellerProducts.hasMore,
-    sellerProducts.isLoading,
-    sellerProducts.page,
-    sellerProducts.limit,
-    sellerProducts.sellerId,
-    fetchSellerProducts,
-  ]);
+  const loadMoreSellerProducts = useCallback(
+    ({ sellerId: paramSellerId } = {}) => {
+      const currentSellerId = paramSellerId || sellerProducts.sellerId;
+
+      if (sellerProducts.hasMore && !sellerProducts.isLoading && currentSellerId) {
+        const nextPage = sellerProducts.page + 1;
+        dispatch(setPage({ type: 'sellerProducts', page: nextPage }));
+        fetchSellerProducts({
+          sellerId: currentSellerId,
+          page: nextPage,
+          limit: sellerProducts.limit,
+        });
+      }
+    },
+    [
+      dispatch,
+      sellerProducts.hasMore,
+      sellerProducts.isLoading,
+      sellerProducts.page,
+      sellerProducts.limit,
+      sellerProducts.sellerId,
+      fetchSellerProducts,
+    ],
+  );
 
   // Загрузка следующей страницы моих продуктов
   const loadMoreMyProducts = useCallback(() => {

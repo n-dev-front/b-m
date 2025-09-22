@@ -192,6 +192,7 @@ export default function ProductDetails({ productId }) {
     wholesaleMinQty,
     wholesaleOnly,
     ownerName,
+    ownerId,
     category,
   } = product;
 
@@ -306,6 +307,15 @@ export default function ProductDetails({ productId }) {
           <div className={styles.seller}>
             <div className={styles.sellerLabel}>Продавец</div>
             <div className={styles.sellerName}>{ownerName || 'Не указан'}</div>
+            {ownerId && (
+              <Link
+                href={`/shop_profile/${ownerId}`}
+                className={styles.viewShopLink}
+                prefetch={true}
+              >
+                Все товары магазина →
+              </Link>
+            )}
           </div>
 
           <div className={styles.actions}>

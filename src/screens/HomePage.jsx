@@ -5,7 +5,6 @@ import CategoryScrollNew from '@/components/categories/CategoryScrollNew';
 import { ProductCard, ProductCardSkeleton } from '@/components/ui';
 import { useCategoryContext } from '@/contexts/CategoryContext';
 import { useCategories } from '@/hooks/useCategories';
-import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useProducts } from '@/hooks/useProducts';
 import { GetCategory } from '@/store/thunks/productThunks';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -127,8 +126,7 @@ export const HomePages = () => {
   }, [
     selectedCategory,
     selectedCategoryId,
-    byCategory.categoryId,
-    byCategory.products?.length,
+    byCategory,
     user?.id,
     fetchProductsByCategory,
     fetchRecommendedProducts,
@@ -160,23 +158,20 @@ export const HomePages = () => {
     loadMoreSearch,
   ]);
 
-  // Хук для бесконечного скролла
-  const { loadingRef } = useInfiniteScroll({
-    onLoadMore: handleLoadMore,
-    hasMore:
-      isSearchMode && searchQuery.trim()
-        ? search?.hasMore
-        : selectedCategory === 'Все'
-          ? recommended?.hasMore
-          : byCategory.hasMore,
-    isLoading:
-      isSearchMode && searchQuery.trim()
-        ? search?.isLoading
-        : selectedCategory === 'Все'
-          ? recommended?.isLoading
-          : byCategory.isLoading,
-    threshold: 200, // Начинаем загружать за 200px до конца
-  });
+  // Определяем есть ли еще товары для загрузки
+  const hasMore =
+    isSearchMode && searchQuery.trim()
+      ? search?.hasMore
+      : selectedCategory === 'Все'
+        ? recommended?.hasMore
+        : byCategory.hasMore;
+
+  const isLoading =
+    isSearchMode && searchQuery.trim()
+      ? search?.isLoading
+      : selectedCategory === 'Все'
+        ? recommended?.isLoading
+        : byCategory.isLoading;
 
   // Инициализация категории и поиска из URL при загрузке страницы
   useEffect(() => {
@@ -432,20 +427,22 @@ export const HomePages = () => {
         )}
       </div>
 
-      {/* Элемент для автоматической загрузки при скролле */}
-      {((isSearchMode && searchQuery.trim() && search?.hasMore) ||
-        (selectedCategory === 'Все' && recommended.hasMore) ||
-        (selectedCategory !== 'Все' && byCategory.hasMore)) && (
-        <div ref={loadingRef} className={styles.autoLoadTrigger}>
-          {/* Показываем лоадер во время загрузки */}
-          {((isSearchMode && searchQuery.trim() && search?.isLoading) ||
-            (selectedCategory === 'Все' && recommended.isLoading) ||
-            (selectedCategory !== 'Все' && byCategory.isLoading)) && (
-            <div className={styles.autoLoadLoader}>
-              <div className={styles.spinner}></div>
-              <span>Загружаем товары...</span>
-            </div>
-          )}
+      {/* Кнопка загрузки товаров */}
+      {hasMore && !isLoading && (
+        <div className={styles.loadMoreContainer}>
+          <button type="button" className={styles.loadMoreBtn} onClick={handleLoadMore}>
+            Показать ещё товары
+          </button>
+        </div>
+      )}
+
+      {/* Индикатор загрузки */}
+      {isLoading && (
+        <div className={styles.loadMoreContainer}>
+          <div className={styles.loadingIndicator}>
+            <div className={styles.spinner}></div>
+            <span>Загружаем товары...</span>
+          </div>
         </div>
       )}
     </div>

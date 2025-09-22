@@ -43,6 +43,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import CategorySelector from '../../seller/CategorySelector/CategorySelector';
 import EditProductModal from '../../seller/EditProductModal/EditProductModal';
 import ProductActionsModal from '../../seller/ProductActionsModal/ProductActionsModal';
+import SubscriptionsPanel from '../Subscriptions/SubscriptionsPanel';
 
 import styles from './SellerProfile.module.scss';
 
@@ -348,20 +349,26 @@ export default function SellerProfile() {
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
           <IoBagHandleOutline size={24} />
-          <span className={styles.statNumber}>{myProducts.products?.length || 0}</span>
+          <div className={styles.countRow}>
+            <span className={styles.statNumber}>{myProducts.products?.length || 0}</span>
+          </div>
           <span className={styles.statLabel}>Товаров</span>
         </div>
 
         <div className={styles.statCard}>
-          <IoPeopleOutline size={24} />
-          <span className={styles.statNumber}>{user?.subscribersCount || 0}</span>
-          <span className={styles.statLabel}>Подписчики</span>
+          <button
+            className={styles.addProductBtn}
+            onClick={() => setShowCategorySelector(true)}
+            title="Добавить товар"
+            type="button"
+          >
+            Добавить товар
+          </button>
         </div>
 
-        <div className={styles.statCard}>
-          <IoPersonAddOutline size={24} />
-          <span className={styles.statNumber}>{user?.subscriptionsCount || 0}</span>
-          <span className={styles.statLabel}>Подписки</span>
+        {/* Подписки/подписчики */}
+        <div style={{ gridColumn: 'span 3' }}>
+          <SubscriptionsPanel userId={userId} />
         </div>
       </div>
 
@@ -372,13 +379,6 @@ export default function SellerProfile() {
           <span>Социальные сети</span>
         </button>
         <div className={styles.socialActions}>
-          <button
-            className={styles.addBtn}
-            onClick={() => setShowCategorySelector(true)}
-            title="Добавить товар"
-          >
-            <IoAddOutline size={20} />
-          </button>
           <div
             className={styles.moreBtn}
             onClick={toggleDropdown}
@@ -423,19 +423,21 @@ export default function SellerProfile() {
 
       {/* Вкладки */}
       <div className={styles.tabsContainer}>
-        <div className={styles.tabs}>
-          <button
-            className={`${styles.tab} ${activeTab === 'products' ? styles.active : ''}`}
-            onClick={() => setActiveTab('products')}
-          >
-            Продукты
-          </button>
-          <button
-            className={`${styles.tab} ${activeTab === 'applications' ? styles.active : ''}`}
-            onClick={() => setActiveTab('applications')}
-          >
-            Заявка
-          </button>
+        <div className={styles.tabsHeader}>
+          <div className={styles.tabs}>
+            <button
+              className={`${styles.tab} ${activeTab === 'products' ? styles.active : ''}`}
+              onClick={() => setActiveTab('products')}
+            >
+              Продукты
+            </button>
+            <button
+              className={`${styles.tab} ${activeTab === 'applications' ? styles.active : ''}`}
+              onClick={() => setActiveTab('applications')}
+            >
+              Заявка
+            </button>
+          </div>
         </div>
 
         {/* Контент вкладок */}

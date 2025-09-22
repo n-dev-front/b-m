@@ -24,6 +24,7 @@ import { useSelector, useDispatch } from 'react-redux';
 
 import { Loader } from '../../ui';
 import SellerProfile from '../SellerProfile/SellerProfile';
+import SubscriptionsPanel from '../Subscriptions/SubscriptionsPanel';
 
 import styles from './Profile.module.scss';
 
@@ -168,6 +169,8 @@ export default function Profile() {
       </div>
 
       {/* разделы */}
+      <SubscriptionsPanel userId={userId} />
+
       <nav className={styles.list}>
         <Link href="/orders" className={styles.item} prefetch={true}>
           <div className={styles.icon}>
