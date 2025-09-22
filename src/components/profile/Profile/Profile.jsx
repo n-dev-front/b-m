@@ -3,7 +3,9 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
 
 import BecomeSellerModal from '@/components/seller/BecomeSellerModal/BecomeSellerModal';
+import UserList from '@/components/shopProfile/UserList';
 import { useSeller } from '@/hooks/useSeller';
+import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { logout } from '@/store/registerSlice/registerSlice';
 import { getUserProfileThunk } from '@/store/thunks/authThunks';
 import Image from 'next/image';
@@ -35,6 +37,17 @@ export default function Profile() {
   const { user: authUser, role, isAuth } = useSelector(state => state.auth);
 
   const userId = authUser?.id;
+
+  // Управление отображением подписчиков/подписок
+  const {
+    isLoading: isSubsLoading,
+    subscribers,
+    subscriptions,
+    loadSubscribers,
+    loadSubscriptions,
+  } = useSubscriptions();
+  const [activeSubsTab, setActiveSubsTab] = useState(null); // 'subscribers' | 'subscriptions' | null
+  const [isDesktop, setIsDesktop] = useState(false);
 
   // Определяем актуальную роль: приоритет у userProfile, затем auth
   const actualRole = user?.role || role;
@@ -169,7 +182,25 @@ export default function Profile() {
       </div>
 
       {/* разделы */}
-      <SubscriptionsPanel userId={userId} />
+      <SubscriptionsPanel
+        userId={userId}
+        display="inline"
+        onShowSubscribers={() => {
+          setActiveSubsTab('subscribers');
+          loadSubscribers({ userId, offset: 0, limit: 20 });
+        }}
+        onShowSubscriptions={() => {
+          setActiveSubsTab('subscriptions');
+          loadSubscriptions({ userId, offset: 0, limit: 20 });
+        }}
+      />
+
+      {activeSubsTab === 'subscribers' && (
+        <UserList list={subscribers} loading={isSubsLoading} emptyText="Пока нет подписчиков" />
+      )}
+      {activeSubsTab === 'subscriptions' && (
+        <UserList list={subscriptions} loading={isSubsLoading} emptyText="Пока нет подписок" />
+      )}
 
       <nav className={styles.list}>
         <Link href="/orders" className={styles.item} prefetch={true}>
