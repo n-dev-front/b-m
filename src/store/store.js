@@ -3,6 +3,7 @@ import { persistReducer, persistStore } from 'redux-persist';
 import storage from 'redux-persist/lib/storage'; // ❗ это нужно вместо `localStorage`
 
 import addProductFormSlice from './addProductFormSlice/addProductFormSlice';
+import buyerRequestSlice from './buyerRequestSlice/buyerRequestSlice';
 import categorySlice from './categorySlice/categorySlice';
 import favoritesSlice from './favoritesSlice/favoritesSlice';
 import userProfileSlice from './pofileSlice/userProfileSlice';
@@ -20,6 +21,7 @@ const rootReducer = combineReducers({
   [favoritesSlice.name]: favoritesSlice.reducer,
   [addProductFormSlice.name]: addProductFormSlice.reducer,
   [subscriptionsSlice.name]: subscriptionsSlice.reducer,
+  [buyerRequestSlice.name]: buyerRequestSlice.reducer,
 });
 
 const persistConfig = {
@@ -31,6 +33,7 @@ const persistConfig = {
     addProductFormSlice.name,
     favoritesSlice.name,
     subscriptionsSlice.name,
+    buyerRequestSlice.name,
   ],
   debug: process.env.NODE_ENV === 'development',
   blackList: [], // если нужно исключить какие-то редьюсеры из персистирования
