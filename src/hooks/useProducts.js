@@ -68,9 +68,14 @@ export const useProducts = () => {
   // Получение продуктов по категории
   const fetchProductsByCategory = useCallback(
     ({ categoryId, page = 1, limit = 20 } = {}) => {
+      if (!categoryId) return;
+      // Не дублировать первый запрос, если уже загружается эта же категория и первая страница
+      const sameCategory = byCategory.categoryId === categoryId;
+      const firstPage = page === 1;
+      if (sameCategory && firstPage && byCategory.isLoading) return;
       dispatch(getProductsByCategoryThunk({ categoryId, page, limit }));
     },
-    [dispatch],
+    [dispatch, byCategory.categoryId, byCategory.isLoading],
   );
 
   // Поиск продуктов

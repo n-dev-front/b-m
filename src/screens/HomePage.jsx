@@ -112,8 +112,15 @@ export const HomePages = () => {
       // Загружаем товары по категории
       if (selectedCategoryId) {
         console.log('Loading products for category:', { selectedCategoryId, byCategory });
-        // Загружаем товары только если это новая категория или нет товаров
-        if (byCategory.categoryId !== selectedCategoryId || !byCategory.products?.length) {
+        // Загружаем товары если это новая категория
+        // или если ранее было что‑то загружено и ещё есть данные (hasMore)
+        // или если это первая загрузка этой категории (categoryId отличается)
+        const isNewCategory = byCategory.categoryId !== selectedCategoryId;
+        const shouldTryLoadMore =
+          byCategory.categoryId === selectedCategoryId && byCategory.hasMore;
+        const neverLoadedForThisCategory = isNewCategory;
+
+        if (neverLoadedForThisCategory || shouldTryLoadMore) {
           console.log('Fetching products by category:', selectedCategoryId);
           fetchProductsByCategory({ categoryId: selectedCategoryId, page: 1, limit: 20 });
         } else {
@@ -126,7 +133,8 @@ export const HomePages = () => {
   }, [
     selectedCategory,
     selectedCategoryId,
-    byCategory,
+    byCategory.categoryId,
+    byCategory.hasMore,
     user?.id,
     fetchProductsByCategory,
     fetchRecommendedProducts,
@@ -419,8 +427,20 @@ export const HomePages = () => {
                 <ProductCardSkeleton key={`loading-skeleton-${idx}`} />
               ))}
           </>
+        ) : // Если пусто и не грузится — показать сообщение "нет товаров"
+        !byCategory.isLoading && byCategory.empty ? (
+          <div
+            style={{
+              gridColumn: '1 / -1',
+              textAlign: 'center',
+              color: '#9ca3af',
+              padding: '24px 0',
+            }}
+          >
+            По этой категории пока нет товаров. Скоро будет!
+          </div>
         ) : (
-          // Показываем скелетоны во время первоначальной загрузки
+          // Иначе скелетоны для первой загрузки
           Array.from({ length: 8 }).map((_, idx) => (
             <ProductCardSkeleton key={`initial-skeleton-${idx}`} />
           ))

@@ -57,10 +57,13 @@ export function useCategories() {
 
   const fetchChildCategories = useCallback(
     parentId => {
-      console.log('useCategories: fetchChildCategories called with parentId:', parentId);
+      if (parentId == null) return Promise.resolve();
+      // Не дергать повторно, если уже есть дети или уже идет загрузка
+      const alreadyLoaded = Array.isArray(childrenById[parentId]);
+      if (alreadyLoaded) return Promise.resolve();
       return dispatch(GetCategory(parentId));
     },
-    [dispatch],
+    [dispatch, childrenById],
   );
 
   return {

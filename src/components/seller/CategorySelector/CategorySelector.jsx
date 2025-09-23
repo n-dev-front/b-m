@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 import CategoryIcon from '@/components/ui/CategoryIcon/CategoryIcon';
 import { useCategories } from '@/hooks/useCategories';
@@ -15,19 +15,21 @@ const CategorySelector = ({ selectedCategoryId, onCategorySelect, onClose }) => 
   const {
     rootCategories,
     rootCategoriesLoading,
-    childCategories,
+    childCategories, // ids by parent
     childCategoriesLoading,
+    childrenObjectsById, // full objects by parent
     fetchRootCategories,
     fetchChildCategories,
     byId,
   } = useCategories();
 
-  // Загружаем корневые категории при открытии
+  // Загружаем корневые категории один раз, чтобы избежать циклов при пустом ответе
+  const didRequestRootRef = useRef(false);
   useEffect(() => {
-    if (rootCategories.length === 0 && !rootCategoriesLoading) {
-      fetchRootCategories();
-    }
-  }, [rootCategories.length, rootCategoriesLoading, fetchRootCategories]);
+    if (didRequestRootRef.current) return;
+    didRequestRootRef.current = true;
+    fetchRootCategories();
+  }, [fetchRootCategories]);
 
   // Получаем текущие категории для отображения
   const getCurrentCategories = () => {
@@ -36,13 +38,12 @@ const CategorySelector = ({ selectedCategoryId, onCategorySelect, onClose }) => 
     if (currentParentId === null) {
       categories = rootCategories || [];
     } else {
-      // Безопасно получаем дочерние категории
-      if (!childCategories || typeof childCategories !== 'object') {
+      // Берем объекты дочерних категорий
+      if (!childrenObjectsById || typeof childrenObjectsById !== 'object') {
         return [];
       }
 
-      // childCategories[currentParentId] теперь содержит полные объекты
-      categories = childCategories[currentParentId] || [];
+      categories = childrenObjectsById[currentParentId] || [];
     }
 
     // Фильтруем только валидные категории с name
@@ -59,19 +60,43 @@ const CategorySelector = ({ selectedCategoryId, onCategorySelect, onClose }) => 
 
   // Обработка клика по категории
   const handleCategoryClick = async category => {
-    if (category.isRoot) {
-      // Это корневая категория, загружаем подкатегории
+    // Если мы на корне — всегда уходим на подкатегории
+    if (currentParentId === null) {
       setCurrentParentId(category.id);
       setCategoryPath(prev => [...prev, category]);
-
-      // Безопасно проверяем наличие дочерних категорий
-      if (!childCategories || !childCategories[category.id]) {
+      if (!childrenObjectsById?.[category.id]) {
         await fetchChildCategories(category.id);
       }
-    } else {
-      // Это конечная категория, выбираем её
-      onCategorySelect(category);
+      return;
     }
+
+    // Если у категории есть подкатегории (по данным стора) — углубляемся
+    const hasKnownChildren =
+      Array.isArray(childrenObjectsById?.[category.id]) &&
+      childrenObjectsById[category.id].length > 0;
+    if (hasKnownChildren) {
+      setCurrentParentId(category.id);
+      setCategoryPath(prev => [...prev, category]);
+      if (!childrenObjectsById?.[category.id]) {
+        await fetchChildCategories(category.id);
+      }
+      return;
+    }
+
+    // Иначе пробуем подгрузить детей; если они есть, углубимся, если нет — выбрать
+    const prevLen = Array.isArray(childrenObjectsById?.[category.id])
+      ? childrenObjectsById[category.id].length
+      : 0;
+    await fetchChildCategories(category.id);
+    const newChildren = childrenObjectsById?.[category.id] || [];
+    if (Array.isArray(newChildren) && newChildren.length > 0 && newChildren.length !== prevLen) {
+      setCurrentParentId(category.id);
+      setCategoryPath(prev => [...prev, category]);
+      return;
+    }
+
+    // Конечная категория — выбираем её
+    onCategorySelect(category);
   };
 
   // Навигация назад
@@ -100,8 +125,10 @@ const CategorySelector = ({ selectedCategoryId, onCategorySelect, onClose }) => 
       category.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const currentCategories =
-    rootCategoriesLoading || childCategoriesLoading ? [] : filteredCategories;
+  // Показываем кешированные категории мгновенно. Спиннер только если данных нет вообще.
+  const hasCached = Array.isArray(filteredCategories) && filteredCategories.length > 0;
+  const isLoadingNow = rootCategoriesLoading || childCategoriesLoading;
+  const currentCategories = hasCached ? filteredCategories : isLoadingNow ? [] : filteredCategories;
 
   return (
     <div className={styles.overlay}>
@@ -152,7 +179,7 @@ const CategorySelector = ({ selectedCategoryId, onCategorySelect, onClose }) => 
 
         {/* Список категорий */}
         <div className={styles.categoriesList}>
-          {rootCategoriesLoading || childCategoriesLoading ? (
+          {!hasCached && (rootCategoriesLoading || childCategoriesLoading) ? (
             <div className={styles.loading}>
               <div className={styles.spinner}></div>
               <span>Загрузка категорий...</span>

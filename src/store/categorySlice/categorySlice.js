@@ -82,8 +82,13 @@ const categorySlice = createSlice({
 
         const ids = categories.map(c => c.id).filter(Boolean);
         const key = parentId === undefined ? 'root' : parentId;
-        state.childrenById[key] = ids; // Сохраняем ID для совместимости с мобильной версией
-        state.childrenObjectsById[key] = categories; // Сохраняем полные объекты для десктопной версии
+        // Избегаем триггера бесконечных обновлений: только если изменились данные
+        const prevIds = state.childrenById[key] || [];
+        const prevObjs = state.childrenObjectsById[key] || [];
+        const changedIds = ids.length !== prevIds.length || ids.some((id, i) => id !== prevIds[i]);
+        const changedObjs = categories.length !== prevObjs.length;
+        if (changedIds) state.childrenById[key] = ids;
+        if (changedObjs) state.childrenObjectsById[key] = categories;
 
         // НЕ обновляем rootIds для вложенных категорий!
       })

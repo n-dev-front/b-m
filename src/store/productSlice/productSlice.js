@@ -48,6 +48,7 @@ const initialState = {
     limit: 20,
     hasMore: true,
     categoryId: null,
+    empty: false,
   },
 
   // Отдельный продукт
@@ -317,6 +318,7 @@ const productSlice = createSlice({
         state.byCategory.page = page;
         state.byCategory.limit = limit;
         state.byCategory.hasMore = hasMore;
+        state.byCategory.empty = page === 1 && Array.isArray(products) && products.length === 0;
       })
       .addCase(getProductsByCategoryThunk.rejected, (state, action) => {
         state.byCategory.isLoading = false;
