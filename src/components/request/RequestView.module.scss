@@ -1,0 +1,88 @@
+.container {
+  padding: 16px;
+}
+
+.headerBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(10, 10, 10, 0.6);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  z-index: 10;
+}
+
+.headerLink {
+  color: #a5b4fc;
+  text-decoration: underline;
+}
+
+.headerSpacer {
+  height: 52px;
+}
+
+.statusBox {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e5e7eb;
+}
+
+.actionsRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.sellerBtn {
+  background: #6d28d9;
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.homeBtn {
+  background: #111827;
+  color: #e5e7eb;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.productsWrap {
+  margin-top: 10px;
+}
+
+.sectionTitle {
+  color: #9ca3af;
+  margin-bottom: 8px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 10px;
+  color: #e5e7eb;
+}
+
+.cardTitle {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.cardPrice {
+  font-size: 12px;
+  opacity: 0.8;
+}

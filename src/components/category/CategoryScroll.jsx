@@ -1,7 +1,7 @@
 'use client';
 import React, { useCallback, useEffect, useRef } from 'react';
 
-import { useCategories } from '@/hooks/useCategories';
+import { useCategories } from '@/hooks/useCategories/useCategories';
 
 import styles from './CategoryStyles.module.scss';
 import CategoryItem from './lib/CategoryItem';

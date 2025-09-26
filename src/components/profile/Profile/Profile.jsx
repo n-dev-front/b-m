@@ -4,8 +4,8 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 
 import BecomeSellerModal from '@/components/seller/BecomeSellerModal/BecomeSellerModal';
 import UserList from '@/components/shopProfile/UserList';
-import { useSeller } from '@/hooks/useSeller';
-import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { useSeller } from '@/hooks/useSeller/useSeller';
+import { useSubscriptions } from '@/hooks/useSubscriptions/useSubscriptions';
 import { logout } from '@/store/registerSlice/registerSlice';
 import { getUserProfileThunk } from '@/store/thunks/authThunks';
 import Image from 'next/image';
@@ -26,7 +26,7 @@ import { useSelector, useDispatch } from 'react-redux';
 
 import { Loader } from '../../ui';
 import SellerProfile from '../SellerProfile/SellerProfile';
-import SubscriptionsPanel from '../Subscriptions/SubscriptionsPanel';
+import SubscriptionsPanel from '../Subscriptions/SubscriptionsPanel/SubscriptionsPanel';
 
 import styles from './Profile.module.scss';
 

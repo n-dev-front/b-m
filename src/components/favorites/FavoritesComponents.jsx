@@ -2,7 +2,7 @@
 import { useEffect, useCallback } from 'react';
 
 import { ProductCard } from '@/components/ui';
-import { useFavorites } from '@/hooks/useFavorites';
+import { useFavorites } from '@/hooks/useFavorites/useFavorites';
 
 import styles from './FavoritesComponent.module.scss';
 

@@ -3,8 +3,8 @@
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 
 import { Loader, Modal, ModalProduct, ProductCard, ProductCardSkeleton } from '@/components/ui';
-import { useFavorites } from '@/hooks/useFavorites';
-import { useProducts } from '@/hooks/useProducts';
+import { useFavorites } from '@/hooks/useFavorites/useFavorites';
+import { useProducts } from '@/hooks/useProduct/useProducts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

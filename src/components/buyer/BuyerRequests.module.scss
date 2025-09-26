@@ -1,0 +1,125 @@
+.wrapper {
+  padding: 12px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+
+  h1 {
+    color: #e5e7eb;
+    font-size: 16px;
+    margin: 0;
+  }
+}
+
+.back {
+  color: #a5b4fc;
+  text-decoration: underline;
+}
+
+.loading {
+  color: #aab0c0;
+}
+
+.empty {
+  color: #9ca3af;
+  padding: 16px 0;
+  text-align: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: #1f2430;
+  border: 1px solid #2f3342;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.reqId {
+  color: #e5e7eb;
+  font-weight: 700;
+}
+
+.meta {
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.delete {
+  background: #ef4444;
+  border: none;
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.products {
+  border-top: 1px dashed #2f3342;
+}
+
+.productRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  gap: 8px;
+}
+
+.pLeft {
+  color: #e5e7eb;
+}
+
+.pMeta {
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.pRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qty {
+  width: 72px;
+  height: 36px;
+  background: #111827;
+  color: #e5e7eb;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.save {
+  background: #10b981;
+  border: none;
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.remove {
+  background: #ef4444;
+  border: none;
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}

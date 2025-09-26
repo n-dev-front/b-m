@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
 import CategoryIcon from '@/components/ui/CategoryIcon/CategoryIcon';
-import { useCategories } from '@/hooks/useCategories';
+import { useCategories } from '@/hooks/useCategories/useCategories';
 import Link from 'next/link';
 
 import styles from './SideBar.module.scss';

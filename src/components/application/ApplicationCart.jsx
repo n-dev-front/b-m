@@ -2,9 +2,14 @@
 
 import { useState, useMemo, useCallback } from 'react';
 
+import {
+  createBuyerRequestThunk,
+  addProductToBuyerRequestThunk,
+} from '@/store/thunks/buyerRequestThunks';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { toast } from 'react-hot-toast';
 import {
   IoArrowBack,
   IoTrashOutline,
@@ -14,11 +19,15 @@ import {
   IoChevronDownOutline,
   IoPencilOutline,
 } from 'react-icons/io5';
+import { useDispatch, useSelector } from 'react-redux';
 
 import styles from './ApplicationCart.module.scss';
 
 export default function ApplicationCart({ product }) {
   const router = useRouter();
+  const dispatch = useDispatch();
+  const isLoading = useSelector(state => state.buyerRequest?.isLoading);
+  const auth = useSelector(state => state.auth);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState('');
   const [accordionStates, setAccordionStates] = useState({
@@ -53,8 +62,9 @@ export default function ApplicationCart({ product }) {
   }, [product, quantity]);
 
   const handleQuantityChange = useCallback(newQuantity => {
-    if (newQuantity < 1) return;
-    setQuantity(newQuantity);
+    const n = Number(newQuantity);
+    if (!Number.isFinite(n) || n < 1) return;
+    setQuantity(Math.floor(n));
   }, []);
 
   const handleAccordionToggle = useCallback(accordionName => {
@@ -69,13 +79,39 @@ export default function ApplicationCart({ product }) {
     router.push('/');
   }, [router]);
 
-  const handleSubmit = useCallback(() => {
-    if (!product) return;
-    console.log('submit', { product, quantity, message, totalPrice: priceData?.totalPrice });
-    // Показываем сообщение об успешной отправке
-    alert('Заявка успешно отправлена! Продавец свяжется с вами в ближайшее время.');
-    router.push('/');
-  }, [product, quantity, message, priceData?.totalPrice, router]);
+  const handleSubmit = useCallback(async () => {
+    if (!product || !product.id) return;
+    try {
+      const createRes = await dispatch(
+        createBuyerRequestThunk({
+          sellerId: product?.ownerId,
+          message: message?.trim() || '',
+          buyerPhone: auth?.user?.phone || undefined,
+        }),
+      ).unwrap();
+      const requestId =
+        createRes?.id || createRes?.requestId || createRes?.data?.id || createRes?.requests?.id;
+      const sellerIdFromRes = createRes?.requests?.sellerId || createRes?.sellerId;
+      if (!requestId) throw new Error('Не удалось создать заявку');
+
+      const addRes = await dispatch(
+        addProductToBuyerRequestThunk({
+          requestId,
+          product: { productId: product.id, quantity },
+        }),
+      ).unwrap();
+
+      toast.success('Заявка отправлена продавцу');
+      if (sellerIdFromRes && product?.id) {
+        router.push(`/request/${sellerIdFromRes}/${product.id}`);
+      } else {
+        router.push(`/request/${requestId}`);
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error(e?.message || 'Не удалось отправить заявку');
+    }
+  }, [dispatch, product, quantity, message, router]);
 
   const getInitials = useCallback(name => {
     return name
@@ -172,7 +208,15 @@ export default function ApplicationCart({ product }) {
             >
               -
             </button>
-            <span className={styles.stepperValue}>{quantity}</span>
+            <input
+              className={styles.stepperInput}
+              type="number"
+              min={1}
+              value={quantity}
+              onChange={e => handleQuantityChange(e.target.value)}
+              inputMode="numeric"
+              pattern="[0-9]*"
+            />
             <button
               className={styles.stepperButton}
               onClick={() => handleQuantityChange(quantity + 1)}
@@ -191,8 +235,18 @@ export default function ApplicationCart({ product }) {
                 src={mainImage}
                 alt={name}
                 fill
+                unoptimized
                 sizes="(max-width: 480px) 200px, (max-width: 768px) 250px, 300px"
                 className={styles.image}
+                onError={e => {
+                  try {
+                    const parent = e?.currentTarget?.parentElement;
+                    if (!parent) return;
+                    parent.innerHTML = `<div class=\"${styles.imagePlaceholder}\">${getInitials(
+                      name,
+                    )}</div>`;
+                  } catch (_) {}
+                }}
               />
             ) : (
               <div className={styles.imagePlaceholder}>
@@ -217,22 +271,14 @@ export default function ApplicationCart({ product }) {
         <div className={styles.accordion}>
           <button
             className={styles.accordionHeader}
-            onClick={() => handleAccordionToggle('storeProducts')}
-            aria-expanded={accordionStates.storeProducts}
+            onClick={() => router.push(`/seller/${product?.ownerId}`)}
+            aria-expanded={false}
             aria-label="Показать товары магазина"
           >
             <IoBagOutline size={16} />
             <span>Показать товары магазина</span>
-            <IoChevronDownOutline
-              size={16}
-              className={`${styles.accordionIcon} ${accordionStates.storeProducts ? styles.expanded : ''}`}
-            />
+            <IoChevronDownOutline size={16} className={styles.accordionIcon} />
           </button>
-          <div
-            className={`${styles.accordionContent} ${accordionStates.storeProducts ? styles.expanded : ''}`}
-          >
-            <div className={styles.emptyContent}>Содержимое пока не доступно</div>
-          </div>
         </div>
 
         <div className={styles.accordion}>
@@ -258,9 +304,14 @@ export default function ApplicationCart({ product }) {
       </div>
 
       {/* Кнопка отправки */}
-      <button className={styles.submitButton} onClick={handleSubmit} aria-label="Отправить заявку">
+      <button
+        className={styles.submitButton}
+        onClick={handleSubmit}
+        aria-label="Отправить заявку"
+        disabled={isLoading}
+      >
         <IoPaperPlaneOutline size={16} />
-        Отправить заявку
+        {isLoading ? 'Отправляем...' : 'Отправить заявку'}
       </button>
     </div>
   );

@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { useCategories } from '@/hooks/useCategories';
-import { useCategoryPath } from '@/hooks/useCategoryPath';
-import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
+import { useCategories } from '@/hooks/useCategories/useCategories';
+import { useCategoryPath } from '@/hooks/useCategoryPath/useCategoryPath';
+import { useDebouncedCallback } from '@/hooks/useDebouncedCallback/useDebouncedCallback';
 import { productSchema } from '@/lib/validation/productSchema';
 import { uploadImages } from '@/services/uploadImages';
 import {

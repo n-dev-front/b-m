@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 
 import CategoryIcon from '@/components/ui/CategoryIcon/CategoryIcon';
-import { useCategories } from '@/hooks/useCategories';
+import { useCategories } from '@/hooks/useCategories/useCategories';
 
 import styles from './CategorySelector.module.scss';
 

@@ -2,9 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useProducts } from '@/hooks/useProducts';
-import { useSeller } from '@/hooks/useSeller';
-import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { useProducts } from '@/hooks/useProduct/useProducts';
+import { useSeller } from '@/hooks/useSeller/useSeller';
+import { useSubscriptions } from '@/hooks/useSubscriptions/useSubscriptions';
 import { useParams } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { useSelector } from 'react-redux';

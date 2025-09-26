@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { useSubscriptions } from '@/hooks/useSubscriptions/useSubscriptions';
 
 import styles from './SubscriptionsPanel.module.scss';
 

@@ -1,29 +1,52 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
-import { fakeProducts } from '@/utils/fakeProducts';
+import { Loader } from '@/components/ui';
+import { useProducts } from '@/hooks/useProduct/useProducts';
+import { useSelector } from 'react-redux';
 
 import ApplicationCart from './ApplicationCart';
 
 export default function ApplicationCartClient({ productId }) {
-  const [product, setProduct] = useState(null);
+  const { current, fetchProductById } = useProducts();
+  const { isAuth, user } = useSelector(s => s.auth);
 
-  // Мемоизируем поиск продукта
-  const foundProduct = useMemo(() => {
-    if (productId) {
-      return fakeProducts.find(p => p.id === parseInt(productId));
-    }
-    return fakeProducts[0]; // Если товар не найден, берем первый
-  }, [productId]);
-
+  // Загружаем товар по productId, если не загружен
   useEffect(() => {
-    setProduct(foundProduct);
-  }, [foundProduct]);
+    const id = Number(productId);
+    if (!id) return;
 
-  if (!product) {
-    return null; // Suspense покажет fallback
-  }
+    const alreadyLoaded = current?.product && current.product.id === id;
+    if (alreadyLoaded) return;
+
+    let kind = 'visitor';
+    let kindId = null;
+    try {
+      if (isAuth && user?.id) {
+        kind = 'user';
+        kindId = user.id;
+      } else {
+        kindId = localStorage.getItem('visitorId');
+        if (!kindId) {
+          kindId = `visitor_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+          localStorage.setItem('visitorId', kindId);
+        }
+      }
+    } catch {
+      kindId = kindId || `visitor_${Date.now()}`;
+    }
+
+    fetchProductById({ productId: id, kind, kindId });
+  }, [productId, current?.product?.id, fetchProductById, isAuth, user?.id]);
+
+  const product = useMemo(() => {
+    const id = Number(productId);
+    if (current?.product && current.product.id === id) return current.product;
+    return null;
+  }, [current?.product, productId]);
+
+  if (!product) return <Loader />;
 
   return <ApplicationCart product={product} />;
 }

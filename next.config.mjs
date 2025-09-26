@@ -10,6 +10,8 @@ const nextConfig = {
       { protocol: 'https', hostname: 'bazarmap.s3.eu-central-1.amazonaws.com' },
       { protocol: 'https', hostname: 'picsum.photos' },
       { protocol: 'https', hostname: 'i.pinimg.com' },
+      { protocol: 'https', hostname: '**.amazonaws.com' },
+      { protocol: 'https', hostname: '**.cloudfront.net' },
     ],
   },
 };

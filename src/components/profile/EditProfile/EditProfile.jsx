@@ -6,8 +6,8 @@ import { z } from 'zod';
 import Button from '@/components/ui/button/Button';
 import RHFInput from '@/components/ui/input/RHFInput';
 import Modal from '@/components/ui/modal/Modal';
+import { uploadImages } from '@/services/uploadImages';
 import {
-  uploadProfilePhotoThunk,
   updateUserProfilePhotoThunk,
   getUserProfileThunk,
   updateBuyerProfileThunk,
@@ -192,11 +192,8 @@ export default function EditProfile() {
     if (pendingSubmit) {
       try {
         if (avatarFile) {
-          await dispatch(uploadProfilePhotoThunk(avatarFile))
-            .unwrap()
-            .then(uploadRes => {
-              dispatch(updateUserProfilePhotoThunk({ profilePhoto: uploadRes }));
-            });
+          const [url] = await uploadImages([avatarFile], dispatch);
+          await dispatch(updateUserProfilePhotoThunk({ profilePhoto: url })).unwrap();
         }
         if (userId) {
           await dispatch(updateBuyerNameThunk({ id: userId, name: pendingSubmit.name })).unwrap();
@@ -222,8 +219,8 @@ export default function EditProfile() {
       }
       try {
         if (avatarFile) {
-          const uploadRes = await dispatch(uploadProfilePhotoThunk(avatarFile)).unwrap();
-          await dispatch(updateUserProfilePhotoThunk({ photo: uploadRes })).unwrap();
+          const [url] = await uploadImages([avatarFile], dispatch);
+          await dispatch(updateUserProfilePhotoThunk({ profilePhoto: url })).unwrap();
         }
         if (userId) {
           const payload = {

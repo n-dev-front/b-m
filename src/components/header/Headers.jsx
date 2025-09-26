@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 import { useCategoryContext } from '@/contexts/CategoryContext';
-import { useProducts } from '@/hooks/useProducts';
+import { useProducts } from '@/hooks/useProduct/useProducts';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FaBars, FaTimes, FaSearch } from 'react-icons/fa';

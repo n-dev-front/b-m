@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { useSeller } from '@/hooks/useSeller';
+import { useSeller } from '@/hooks/useSeller/useSeller';
 import { getUserProfileThunk } from '@/store/thunks/authThunks';
 import { toast } from 'react-hot-toast';
 import { IoClose, IoStorefrontOutline, IoBusinessOutline } from 'react-icons/io5';

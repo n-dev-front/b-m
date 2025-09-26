@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 
-import { useFavorites } from '@/hooks/useFavorites';
+import { useFavorites } from '@/hooks/useFavorites/useFavorites';
 import Image from 'next/image';
 import Link from 'next/link';
 import { IoHeartOutline, IoHeart } from 'react-icons/io5';

@@ -3,8 +3,9 @@
 import { useRef, useState, useEffect } from 'react';
 
 import AddProductModal from '@/components/product/add-product/AddProductModal';
+import SellerRequests from '@/components/seller/SellerRequests/SellerRequests';
 import UserList from '@/components/shopProfile/UserList';
-import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { useSubscriptions } from '@/hooks/useSubscriptions/useSubscriptions';
 import { logout } from '@/store/registerSlice/registerSlice';
 import { getUserProfileThunk, uploadProfilePhotoThunk } from '@/store/thunks/authThunks';
 import { getMyProductsThunk } from '@/store/thunks/productThunks';
@@ -46,7 +47,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import CategorySelector from '../../seller/CategorySelector/CategorySelector';
 import EditProductModal from '../../seller/EditProductModal/EditProductModal';
 import ProductActionsModal from '../../seller/ProductActionsModal/ProductActionsModal';
-import SubscriptionsPanel from '../Subscriptions/SubscriptionsPanel';
+import SubscriptionsPanel from '../Subscriptions/SubscriptionsPanel/SubscriptionsPanel';
 
 import styles from './SellerProfile.module.scss';
 
@@ -210,16 +211,13 @@ export default function SellerProfile() {
       if (!file) return;
 
       try {
-        // Сначала загружаем файл и получаем URL
-        const uploadResponse = await dispatch(uploadProfilePhotoThunk(file)).unwrap();
-
-        // Проверяем, что получили URL
-        if (!uploadResponse) {
-          throw new Error('Не удалось получить URL загруженного фото');
-        }
+        // Загружаем файл в S3 через общий сервис
+        const { uploadImages } = await import('@/services/uploadImages');
+        const [url] = await uploadImages([file], dispatch);
+        if (!url) throw new Error('Не удалось получить URL загруженного фото');
 
         // Затем отправляем JSON с URL
-        await dispatch(updateSellerPhotoThunk({ profilePhoto: uploadResponse })).unwrap();
+        await dispatch(updateSellerPhotoThunk({ profilePhoto: url })).unwrap();
 
         // Обновляем профиль
         await dispatch(getUserProfileThunk({ role: 'seller', id: authUser.id }));
@@ -310,6 +308,23 @@ export default function SellerProfile() {
               height={120}
               className={styles.avatar}
               onClick={() => setLightboxOpen(true)}
+              unoptimized
+              onError={e => {
+                try {
+                  // если next/image не смог загрузить (домен/кеш), подменяем на обычный img
+                  const img = document.createElement('img');
+                  img.src = user?.profilePhoto || link || '';
+                  img.alt = user?.name || 'Профиль';
+                  img.style.width = '120px';
+                  img.style.height = '120px';
+                  img.style.borderRadius = '50%';
+                  const parent = e?.currentTarget?.parentElement;
+                  if (parent) {
+                    parent.innerHTML = '';
+                    parent.appendChild(img);
+                  }
+                } catch (_) {}
+              }}
             />
           ) : (
             <div className={styles.avatarPlaceholder}>
@@ -557,7 +572,7 @@ export default function SellerProfile() {
 
           {activeTab === 'applications' && (
             <div className={styles.applicationsTab}>
-              <p className={styles.emptyState}>Заявок пока нет</p>
+              <SellerRequests />
             </div>
           )}
 

@@ -649,6 +649,16 @@
   }
 }
 
+// Планшеты: показываем только иконки, скрываем подписи
+@media (max-width: 1024px) {
+  .tabLabel {
+    display: none;
+  }
+  .tabs {
+    gap: 10px;
+  }
+}
+
 .tabContent {
   min-height: 200px;
 }

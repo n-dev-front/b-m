@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { z } from 'zod';
 
-import { useCategories } from '@/hooks/useCategories';
+import { useCategories } from '@/hooks/useCategories/useCategories';
 import { updateProductThunk, AWSS3Thunk } from '@/store/thunks/productThunks';
 import { zodResolver } from '@/utils/zodResolver';
 import Image from 'next/image';
