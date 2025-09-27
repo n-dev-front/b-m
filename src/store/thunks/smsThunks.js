@@ -17,12 +17,13 @@ export const sendSmsCodeThunk = createAsyncThunk(
 // Подтвердить код и зарегистрировать пользователя
 export const verifySmsCodeThunk = createAsyncThunk(
   'sms/verifyCode',
-  async ({ phone, code, userData }, { rejectWithValue }) => {
+  async ({ phone, code, name, password }, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.post('/sms/verify', {
         phone,
         code,
-        ...userData,
+        name,
+        password,
       });
       return data;
     } catch (err) {
@@ -47,12 +48,12 @@ export const checkSmsCodeThunk = createAsyncThunk(
 // Подтвердить код и обновить пароль
 export const updatePasswordWithSmsThunk = createAsyncThunk(
   'sms/updatePassword',
-  async ({ phone, code, newPassword }, { rejectWithValue }) => {
+  async ({ phone, code, password }, { rejectWithValue }) => {
     try {
       const { data } = await axiosInstance.post('/sms/update-password', {
         phone,
         code,
-        newPassword,
+        password,
       });
       return data;
     } catch (err) {

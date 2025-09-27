@@ -16,6 +16,8 @@ const initialState = {
   secondsLeft: 0,
   resendAttempts: 0,
   maxResendAttempts: 3,
+  user: null,
+  token: null,
 };
 
 const smsSlice = createSlice({
@@ -78,6 +80,9 @@ const smsSlice = createSlice({
         state.isLoading = false;
         state.codeVerified = true;
         state.error = null;
+        // Сохраняем данные пользователя и токен для дальнейшего использования
+        state.user = payload.user;
+        state.token = payload.token;
       })
       .addCase(verifySmsCodeThunk.rejected, (state, { payload }) => {
         state.isLoading = false;

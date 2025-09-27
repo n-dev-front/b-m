@@ -7,7 +7,7 @@ import RHFInput from '@/components/ui/input/RHFInput';
 import { ButtonSpinner } from '@/components/ui/spinner/ButtonSpinner';
 import { registerSchema } from '@/lib/loginSchema';
 import RHFProvider from '@/provider/FormProvider';
-import { registerThunk } from '@/store/thunks/authThunks';
+import { registerThunk, loginThunk } from '@/store/thunks/authThunks';
 import { sendSmsCodeThunk, verifySmsCodeThunk } from '@/store/thunks/smsThunks';
 import { zodResolver } from '@/utils/zodResolver';
 import Link from 'next/link';
@@ -28,7 +28,7 @@ export default function RegisterForm() {
   const dispatch = useDispatch();
   const router = useRouter();
 
-  const { sms } = useSelector(state => state);
+  const { sms, auth } = useSelector(state => state);
 
   const methods = useForm({
     resolver: zodResolver(registerSchema),
@@ -89,14 +89,9 @@ export default function RegisterForm() {
       event.preventDefault();
     }
 
-    // Проверяем, что код отправлен и введен
+    // Проверяем, что код отправлен
     if (!codeSent) {
       toast.error('Сначала отправьте код подтверждения');
-      return;
-    }
-
-    if (!data.code || data.code.length < 4) {
-      toast.error('Введите код из SMS');
       return;
     }
 
@@ -105,17 +100,26 @@ export default function RegisterForm() {
       // Очищаем номер телефона от пробелов
       const cleanPhone = data.phone.replace(/\s/g, '');
 
-      // Сначала верифицируем код
-      await dispatch(
+      // Верифицируем код и регистрируем пользователя
+      const result = await dispatch(
         verifySmsCodeThunk({
           phone: cleanPhone,
           code: data.code,
-          userData: {
-            name: data.name,
-            password: data.password,
-          },
+          name: data.name,
+          password: data.password,
         }),
       ).unwrap();
+
+      // Если API вернул токен и данные пользователя, обновляем auth состояние
+      if (result.token && result.user) {
+        await dispatch(
+          loginThunk({
+            token: result.token,
+            user: result.user,
+            role: result.user.role || 'buyer',
+          }),
+        ).unwrap();
+      }
 
       toast.success('Регистрация успешна!');
       router.replace('/', { scroll: false });
