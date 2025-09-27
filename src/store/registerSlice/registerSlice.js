@@ -24,6 +24,12 @@ const registerSlice = createSlice({
       state.role = 'guest';
       // Убираем прямое обращение к localStorage, так как используется redux-persist
     },
+    updateUserPhone: (state, { payload }) => {
+      console.log('Обновляем номер телефона в auth:', payload);
+      if (state.user) {
+        state.user.phone = payload;
+      }
+    },
   },
   extraReducers: builder => {
     builder
@@ -100,8 +106,5 @@ const registerSlice = createSlice({
   },
 });
 
-// Убираем middleware, чтобы избежать бесконечных циклов
-// Очистка профиля будет происходить в компонентах при необходимости
-
-export const { logout } = registerSlice.actions;
+export const { logout, updateUserPhone } = registerSlice.actions;
 export default registerSlice;

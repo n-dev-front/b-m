@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 
+import { getUserProfileThunk } from '@/store/thunks/authThunks';
 import { createBuyerRequestThunk } from '@/store/thunks/buyerRequestThunks';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -25,12 +26,30 @@ export default function ApplicationCart({ product }) {
   const dispatch = useDispatch();
   const isLoading = useSelector(state => state.buyerRequest?.isLoading);
   const auth = useSelector(state => state.auth);
+  const userProfile = useSelector(state => state.userProfile);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState('');
   const [accordionStates, setAccordionStates] = useState({
     storeProducts: false,
     totalPrice: false,
   });
+  const [profileLoadAttempted, setProfileLoadAttempted] = useState(false);
+
+  // Единый useEffect для всех операций
+  useEffect(() => {
+    // Загружаем профиль пользователя если он не загружен (только один раз)
+    if (
+      auth?.user?.id &&
+      !userProfile?.profile &&
+      auth?.role !== 'guest' &&
+      !userProfile?.isLoading &&
+      !profileLoadAttempted
+    ) {
+      console.log('Загружаем профиль пользователя для получения номера телефона');
+      setProfileLoadAttempted(true);
+      dispatch(getUserProfileThunk({ role: auth.role, id: auth.user.id }));
+    }
+  }, [auth?.user?.id, auth?.role, dispatch, profileLoadAttempted]);
 
   // Мемоизируем вычисления цен
   const priceData = useMemo(() => {
@@ -84,19 +103,16 @@ export default function ApplicationCart({ product }) {
     console.log('User данные:', auth?.user);
     console.log('Phone:', auth?.user?.phone);
 
-    // Валидация обязательных полей
-    const userPhone = auth?.user?.phone || auth?.phone;
+    // Получаем номер телефона из разных источников
+    const userPhone =
+      auth?.user?.phone || userProfile?.profile?.phone || auth?.phone || 'Не указан';
 
-    if (!userPhone) {
-      console.error('Номер телефона отсутствует:', {
-        auth: auth,
-        user: auth?.user,
-        phone: auth?.user?.phone,
-        authPhone: auth?.phone,
-      });
-      toast.error('Номер телефона не найден. Пожалуйста, войдите в систему заново.');
-      return;
-    }
+    console.log('Источники номера телефона:', {
+      authUserPhone: auth?.user?.phone,
+      userProfilePhone: userProfile?.profile?.phone,
+      authPhone: auth?.phone,
+      finalPhone: userPhone,
+    });
 
     if (!product?.ownerId) {
       toast.error('Информация о продавце не найдена');
@@ -104,12 +120,13 @@ export default function ApplicationCart({ product }) {
     }
 
     try {
-      // Формируем правильную структуру данных согласно рабочему API
+      // Формируем правильную структуру данных согласно API документации
       const unitPrice = product.retailPrice || product.price || 0;
       const totalPrice = unitPrice * quantity;
 
       const requestData = {
         message: message?.trim() || 'Интересует товар',
+        buyerPhone: userPhone,
         products: [
           {
             productId: product.id,
@@ -119,7 +136,6 @@ export default function ApplicationCart({ product }) {
           },
         ],
         totalAtRequest: totalPrice,
-        buyerPhone: userPhone,
       };
 
       console.log('Отправляем данные заявки:', requestData);
@@ -129,8 +145,9 @@ export default function ApplicationCart({ product }) {
       toast.success('Заявка отправлена продавцу');
       router.push('/');
     } catch (e) {
-      console.error(e);
-      toast.error(e?.message || 'Не удалось отправить заявку');
+      console.error('Ошибка отправки заявки:', e);
+      console.error('Детали ошибки:', e);
+      toast.error('Неверные данные');
     }
   }, [dispatch, product, quantity, message, router]);
 

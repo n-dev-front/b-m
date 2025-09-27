@@ -70,6 +70,7 @@ export default function Profile() {
     [dispatch, userId],
   );
 
+  // Единый useEffect для всех операций
   useEffect(() => {
     if (!authUser || !userId || !role || role === 'guest') {
       return;
@@ -77,6 +78,14 @@ export default function Profile() {
 
     // Если профиль уже загружен и роль совпадает, не загружаем повторно
     if (user && user.role === role) {
+      // Синхронизируем номер телефона из профиля в auth состояние (только один раз)
+      if (user?.phone && authUser && !authUser.phone) {
+        console.log('Синхронизируем номер телефона из профиля:', user.phone);
+        dispatch({
+          type: 'auth/updateUserPhone',
+          payload: user.phone,
+        });
+      }
       return;
     }
 

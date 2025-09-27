@@ -324,12 +324,15 @@ export const HomePages = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Убираем зависимости, чтобы избежать бесконечного цикла
 
-  // Загружаем корневые категории при инициализации
+  // Загружаем корневые категории при инициализации (строгий one-shot, чтобы избежать циклов)
+  const didFetchRootRef = useRef(false);
   useEffect(() => {
-    if (rootCategories.length === 0) {
-      fetchRootCategories();
-    }
-  }, [fetchRootCategories, rootCategories.length]);
+    if (didFetchRootRef.current) return;
+    didFetchRootRef.current = true;
+    fetchRootCategories();
+    // намеренно без зависимостей, запускаем ровно один раз
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Убираем старую логику с подкатегориями
 
