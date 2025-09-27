@@ -49,8 +49,8 @@ export default function Profile() {
   const [activeSubsTab, setActiveSubsTab] = useState(null); // 'subscribers' | 'subscriptions' | null
   const [isDesktop, setIsDesktop] = useState(false);
 
-  // Определяем актуальную роль: приоритет у userProfile, затем auth
-  const actualRole = user?.role || role;
+  // Определяем актуальную роль: используем роль из auth для новых пользователей
+  const actualRole = role;
   console.log('Роли:', { authRole: role, userProfileRole: user?.role, actualRole, userId });
 
   // Используем seller hook
@@ -80,9 +80,10 @@ export default function Profile() {
       return;
     }
 
-    // Если в auth slice роль buyer, но в userProfile роль seller - используем роль из userProfile
-    if (role === 'buyer' && user?.role === 'seller') {
-      console.log('Конфликт ролей: auth=buyer, userProfile=seller. Используем seller');
+    // Очищаем userProfile если роль изменилась
+    if (user && user.role !== role) {
+      console.log('Роль изменилась, очищаем userProfile:', { oldRole: user.role, newRole: role });
+      dispatch({ type: 'userProfile/resetProfile' });
       return;
     }
 

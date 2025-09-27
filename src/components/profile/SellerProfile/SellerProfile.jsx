@@ -100,7 +100,7 @@ export default function SellerProfile() {
   useEffect(() => {
     // Обновляем данные профиля при загрузке и фокусе на странице
     const updateProfileData = () => {
-      if (isAuth && authUser?.id) {
+      if (isAuth && authUser?.id && role === 'seller') {
         dispatch(getSellerPublicProfileThunk(authUser.id));
         // Загружаем товары продавца
         dispatch(getMyProductsThunk({ page: 1, limit: 20 }));
@@ -117,7 +117,7 @@ export default function SellerProfile() {
     return () => {
       window.removeEventListener('focus', handleFocus);
     };
-  }, [isAuth, authUser?.id, dispatch]);
+  }, [isAuth, authUser?.id, role, dispatch]);
 
   useEffect(() => {
     // Закрываем выпадающее меню при клике вне его
@@ -287,6 +287,12 @@ export default function SellerProfile() {
   };
 
   // Показываем loader только если загружаемся и нет данных
+  // Если пользователь не seller, не показываем этот компонент
+  if (role !== 'seller') {
+    console.log('SellerProfile: пользователь не seller, роль:', role);
+    return null;
+  }
+
   if (isLoading && !user) {
     return (
       <div className={styles.loadingContainer}>

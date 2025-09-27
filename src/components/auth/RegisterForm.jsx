@@ -7,7 +7,7 @@ import RHFInput from '@/components/ui/input/RHFInput';
 import { ButtonSpinner } from '@/components/ui/spinner/ButtonSpinner';
 import { registerSchema } from '@/lib/loginSchema';
 import RHFProvider from '@/provider/FormProvider';
-import { registerThunk, loginThunk } from '@/store/thunks/authThunks';
+import { registerThunk } from '@/store/thunks/authThunks';
 import { sendSmsCodeThunk, verifySmsCodeThunk } from '@/store/thunks/smsThunks';
 import { zodResolver } from '@/utils/zodResolver';
 import Link from 'next/link';
@@ -44,28 +44,35 @@ export default function RegisterForm() {
   const { watch, setValue } = methods;
   const phoneValue = watch('phone');
 
-  // Таймер для повторной отправки кода
+  // Объединенный useEffect для управления состоянием
   useEffect(() => {
+    // Таймер для повторной отправки кода
     if (secondsLeft > 0) {
       const timer = setTimeout(() => setSecondsLeft(secondsLeft - 1), 1000);
       return () => clearTimeout(timer);
     }
   }, [secondsLeft]);
 
-  // Синхронизация с Redux состоянием
   useEffect(() => {
+    // Очистка состояния при монтировании компонента
+    dispatch({ type: 'sms/resetSmsState' });
+    setCodeSent(false);
+    setSecondsLeft(0);
+  }, [dispatch]);
+
+  useEffect(() => {
+    // Синхронизация с Redux состоянием SMS
     if (sms.codeSent) {
       setCodeSent(true);
       setSecondsLeft(60);
     }
-  }, [sms.codeSent]);
 
-  useEffect(() => {
+    // Очистка скелетона
     if (showSkeleton) {
       const timer = setTimeout(() => setShowSkeleton(false), 50);
       return () => clearTimeout(timer);
     }
-  }, [showSkeleton]);
+  }, [sms.codeSent, showSkeleton]);
 
   // Отправка SMS кода
   const handleSendCode = useCallback(async () => {
@@ -110,15 +117,40 @@ export default function RegisterForm() {
         }),
       ).unwrap();
 
-      // Если API вернул токен и данные пользователя, обновляем auth состояние
+      // Если API вернул токен и данные пользователя, обновляем auth состояние напрямую
       if (result.token && result.user) {
-        await dispatch(
-          loginThunk({
+        // Очищаем SMS состояние
+        dispatch({ type: 'sms/resetSmsState' });
+
+        // Очищаем userProfile чтобы избежать конфликтов ролей
+        dispatch({ type: 'userProfile/resetProfile' });
+
+        // Убеждаемся, что роль buyer для новых регистраций
+        const userRole = result.user.role || 'buyer';
+
+        // Обновляем auth состояние напрямую без дополнительных запросов
+        dispatch({
+          type: 'auth/loginThunk/fulfilled',
+          payload: {
             token: result.token,
-            user: result.user,
-            role: result.user.role || 'buyer',
-          }),
-        ).unwrap();
+            user: { ...result.user, role: userRole },
+            role: userRole,
+          },
+        });
+
+        // Принудительно обновляем localStorage для redux-persist
+        if (typeof window !== 'undefined') {
+          const currentState = JSON.parse(localStorage.getItem('persist:root') || '{}');
+          if (currentState.auth) {
+            const authState = JSON.parse(currentState.auth);
+            authState.token = result.token;
+            authState.user = { ...result.user, role: userRole };
+            authState.role = userRole;
+            authState.isAuth = true;
+            currentState.auth = JSON.stringify(authState);
+            localStorage.setItem('persist:root', JSON.stringify(currentState));
+          }
+        }
       }
 
       toast.success('Регистрация успешна!');
