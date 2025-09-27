@@ -68,6 +68,7 @@ const initialState = {
     limit: 20,
     hasMore: true,
     totalProducts: 0,
+    activeRequestId: null,
   },
 
   // Похожие продукты
@@ -326,11 +327,19 @@ const productSlice = createSlice({
       })
 
       // Обработка поиска продуктов
-      .addCase(searchProductsThunk.pending, state => {
+      .addCase(searchProductsThunk.pending, (state, action) => {
         state.search.isLoading = true;
         state.search.error = null;
+        state.search.activeRequestId = action.meta.requestId;
       })
       .addCase(searchProductsThunk.fulfilled, (state, action) => {
+        // Игнорируем устаревшие ответы (вышли не последними)
+        if (
+          state.search.activeRequestId &&
+          action.meta.requestId !== state.search.activeRequestId
+        ) {
+          return;
+        }
         const { products, totalProducts, query, page, limit, hasMore } = action.payload;
         state.search.isLoading = false;
 
@@ -347,10 +356,18 @@ const productSlice = createSlice({
         state.search.limit = limit;
         state.search.hasMore = hasMore;
         state.search.totalProducts = totalProducts;
+        state.search.activeRequestId = null;
       })
       .addCase(searchProductsThunk.rejected, (state, action) => {
+        if (
+          state.search.activeRequestId &&
+          action.meta.requestId !== state.search.activeRequestId
+        ) {
+          return;
+        }
         state.search.isLoading = false;
         state.search.error = action.payload;
+        state.search.activeRequestId = null;
       })
 
       // Обработка похожих продуктов

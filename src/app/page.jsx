@@ -1,5 +1,5 @@
-import { HomePages } from '@/screens/HomePage';
+import HomePage from '@/screens/home';
 
 export default function Home() {
-  return <HomePages />;
+  return <HomePage />;
 }

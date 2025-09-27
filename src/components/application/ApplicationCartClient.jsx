@@ -46,6 +46,14 @@ export default function ApplicationCartClient({ productId }) {
     return null;
   }, [current?.product, productId]);
 
+  // При заходе на экран заявки прокручиваем страницу к началу,
+  // чтобы не оставался скролл с предыдущей страницы
+  useEffect(() => {
+    try {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } catch {}
+  }, []);
+
   if (!product) return <Loader />;
 
   return <ApplicationCart product={product} />;

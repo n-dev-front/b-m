@@ -20,7 +20,7 @@ export const CategoryProvider = ({ children }) => {
   }, []);
 
   const unregisterCategoryHandler = useCallback(() => {
-    setOnCategorySelect(() => null);
+    setOnCategorySelect(prev => (prev ? null : prev));
   }, []);
 
   const value = {

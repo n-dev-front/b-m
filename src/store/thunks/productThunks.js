@@ -93,8 +93,11 @@ export const searchProductsThunk = createAsyncThunk(
       const params = new URLSearchParams({ query: q, page: String(page), limit: String(limit) });
       const { data } = await axiosInstance.get(`/search-products?${params.toString()}`);
 
-      const products = data?.products || [];
-      const totalProducts = data?.totalProducts || 0;
+      // Бэк может вернуть и массив, и объект { products, totalProducts }
+      const products = Array.isArray(data) ? data : data?.products || data?.data || [];
+      const totalProducts = Array.isArray(data)
+        ? products.length
+        : (data?.totalProducts ?? data?.total ?? products.length);
 
       return {
         products,
@@ -102,7 +105,7 @@ export const searchProductsThunk = createAsyncThunk(
         query: q,
         page,
         limit,
-        hasMore: page * limit < totalProducts,
+        hasMore: products.length === limit || page * limit < totalProducts,
       };
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Ошибка поиска продуктов');

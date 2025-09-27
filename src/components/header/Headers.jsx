@@ -87,36 +87,45 @@ const Header = () => {
     [searchValue, searchProducts, router, clearSearchResults],
   );
 
-  // Мгновенный поиск без debounce - как в Google
+  // Debounced-поиск как у Google: быстрый ввод, минимум запросов
+  const debounceRef = useRef(null);
   const handleSearchChange = useCallback(
     e => {
       const value = e.target.value;
       setSearchValue(value);
 
-      // Если поле не пустое и содержит 2+ символа, запускаем мгновенный поиск
-      if (value.trim().length >= 2) {
-        const trimmedQuery = value.trim();
+      // Чистим предыдущий таймер
+      if (debounceRef.current) clearTimeout(debounceRef.current);
 
-        // Избегаем дублирующих запросов
-        if (trimmedQuery !== lastSearchQuery) {
-          setLastSearchQuery(trimmedQuery);
-          // Сначала обновляем URL для мгновенного отклика
-          router.push(`/?search=${encodeURIComponent(trimmedQuery)}`);
-          // Затем выполняем поиск
-          searchProducts({ query: trimmedQuery, page: 1, limit: 20 });
+      const run = () => {
+        const trimmed = value.trim();
+
+        if (trimmed.length >= 2) {
+          if (trimmed !== lastSearchQuery) {
+            setLastSearchQuery(trimmed);
+            // Обновляем URL без засорения истории
+            try {
+              router.replace(`/?search=${encodeURIComponent(trimmed)}`);
+            } catch {
+              router.push(`/?search=${encodeURIComponent(trimmed)}`);
+            }
+            // Стартуем поиск
+            searchProducts({ query: trimmed, page: 1, limit: 20 });
+          }
+        } else if (trimmed.length === 0) {
+          setLastSearchQuery('');
+          try {
+            clearSearchResults();
+            router.replace('/');
+          } catch (error) {
+            console.warn('Ошибка при очистке поиска:', error);
+            router.push('/');
+          }
         }
-      } else if (value.trim().length === 0) {
-        // Если поле пустое, немедленно очищаем поиск
-        setLastSearchQuery('');
-        try {
-          clearSearchResults();
-          router.push('/');
-        } catch (error) {
-          console.warn('Ошибка при очистке поиска:', error);
-          router.push('/');
-        }
-      }
-      // Если 1 символ - ждем больше символов (не блокируем ввод)
+      };
+
+      // 200–250 мс — комфортно и почти мгновенно
+      debounceRef.current = setTimeout(run, 220);
     },
     [searchProducts, clearSearchResults, router, lastSearchQuery],
   );

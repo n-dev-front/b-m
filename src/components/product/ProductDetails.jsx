@@ -141,7 +141,12 @@ export default function ProductDetails({ productId }) {
     const product = current.product;
     if (!product) return;
     setShowModal(false);
-    router.push(`/application?productId=${product.id}`, { scroll: false });
+    // Используем replace, чтобы избежать наложения истории и глитчей стилей
+    try {
+      router.replace(`/application?productId=${product.id}`);
+    } catch (_) {
+      router.push(`/application?productId=${product.id}`, { scroll: true });
+    }
   }, [router, current.product]);
   const handleCancelApplication = useCallback(() => setShowModal(false), []);
 

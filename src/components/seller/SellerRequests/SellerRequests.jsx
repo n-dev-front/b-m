@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 
 import {
   getSellerRequestsThunk,
   updateBuyerRequestStatusThunk,
 } from '@/store/thunks/buyerRequestThunks';
+import Image from 'next/image';
+import Link from 'next/link';
 import { useDispatch, useSelector } from 'react-redux';
 
 import styles from './SellerRequests.module.scss';
@@ -20,6 +22,14 @@ const statusToClass = s => {
 export default function SellerRequests() {
   const dispatch = useDispatch();
   const { sellerList, isLoading } = useSelector(s => s.buyerRequest);
+  const myProducts = useSelector(s => s.products?.myProducts?.products) || [];
+
+  // Быстрый доступ к данным товара продавца по id
+  const productMap = useMemo(() => {
+    const map = Object.create(null);
+    for (const p of myProducts) map[p.id] = p;
+    return map;
+  }, [myProducts]);
 
   useEffect(() => {
     dispatch(getSellerRequestsThunk({ offset: 0, limit: 50 }));
@@ -63,15 +73,48 @@ export default function SellerRequests() {
             </div>
 
             <div className={styles.products}>
-              {(req?.products || []).map(p => (
-                <div key={p.id || p.productId} className={styles.productRow}>
-                  <div className={styles.pname}>{p.name || `Товар #${p.productId}`}</div>
-                  <div className={styles.pqty}>Кол-во: {p.quantity || 1}</div>
-                  {p.price ? (
-                    <div className={styles.pprice}>Итог: {Number(p.price).toLocaleString()}</div>
-                  ) : null}
-                </div>
-              ))}
+              {(req?.products || []).map(p => {
+                const prod = productMap[p.productId] || {};
+                const name = prod.name || p.name || `Товар #${p.productId}`;
+                const img = (prod.images || [])[0];
+                const unitPrice =
+                  prod.unitPrice ??
+                  p.unitPriceAtRequest ??
+                  (p.price && p.quantity ? p.price / p.quantity : undefined);
+                const total =
+                  p.totalAtRequest ??
+                  p.price ??
+                  (unitPrice && p.quantity ? unitPrice * p.quantity : undefined);
+                return (
+                  <Link
+                    key={p.id || p.productId}
+                    href={`/product/${p.productId}`}
+                    className={styles.productCard}
+                  >
+                    <div className={styles.thumb}>
+                      {img ? (
+                        <Image src={img} alt={name} fill sizes="80px" unoptimized />
+                      ) : (
+                        <div className={styles.thumbPlaceholder}>{name?.slice(0, 1) || 'Т'}</div>
+                      )}
+                    </div>
+                    <div className={styles.info}>
+                      <div className={styles.title}>{name}</div>
+                      <div className={styles.metaRow}>
+                        <span>Кол-во: {p.quantity || 1}</span>
+                        {unitPrice != null && (
+                          <span>Цена: {Number(unitPrice).toLocaleString()} сом</span>
+                        )}
+                      </div>
+                      {total != null && (
+                        <div className={styles.total}>
+                          Итого: {Number(total).toLocaleString()} сом
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
 
             <div className={styles.actions}>

@@ -18,6 +18,19 @@ export const createBuyerRequestThunk = createAsyncThunk(
   },
 );
 
+// Универсальный парсер списка из различных форматов ответа бэкенда
+const extractList = data => {
+  // Возможные варианты: {requests: [...]}, {data: [...]}, {data: {data: [...]}}
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.requests)) return data.requests;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.data?.data)) return data.data.data;
+  // Иногда бэкенд кладет список под items/results
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.results)) return data.results;
+  return [];
+};
+
 // Получить заявки покупателя
 export const getBuyerRequestsThunk = createAsyncThunk(
   'buyerRequest/getBuyer',
@@ -25,7 +38,7 @@ export const getBuyerRequestsThunk = createAsyncThunk(
     try {
       const params = new URLSearchParams({ offset: String(offset), limit: String(limit) });
       const { data } = await axiosInstance.get(`/buyer-request/buyer?${params.toString()}`);
-      return { list: data?.requests || data || [], offset, limit };
+      return { list: extractList(data), offset, limit };
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Ошибка получения заявок покупателя');
     }
@@ -39,7 +52,7 @@ export const getSellerRequestsThunk = createAsyncThunk(
     try {
       const params = new URLSearchParams({ offset: String(offset), limit: String(limit) });
       const { data } = await axiosInstance.get(`/buyer-request/seller?${params.toString()}`);
-      return { list: data?.requests || data || [], offset, limit };
+      return { list: extractList(data), offset, limit };
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Ошибка получения заявок продавца');
     }

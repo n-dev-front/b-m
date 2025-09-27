@@ -60,20 +60,23 @@ export default function ApplicationCart({ product }) {
     const wholesalePriceNum = Number(wholesalePrice);
     const wholesaleMinQtyNum = Number(wholesaleMinQty);
 
-    // Рассчитываем итоговую цену
-    const calculateTotalPrice = () => {
-      if (wholesaleOnly && quantity >= wholesaleMinQtyNum) {
-        return wholesalePriceNum * quantity;
-      } else {
-        return unitPriceNum * quantity;
-      }
-    };
+    // Выбираем тип цены, которой будем считать заявку
+    // Если товар только оптом ИЛИ количество достигает минимального для опта — используем опт
+    const useWholesale = (wholesaleOnly || quantity >= wholesaleMinQtyNum) && wholesalePriceNum > 0;
+    const selectedUnitPrice =
+      useWholesale && wholesalePriceNum > 0 ? wholesalePriceNum : unitPriceNum;
+    const selectedPriceType = useWholesale ? 'wholesale' : 'retail';
+
+    // Итоговая цена
+    const totalPrice = (Number.isFinite(selectedUnitPrice) ? selectedUnitPrice : 0) * quantity;
 
     return {
       unitPriceNum,
       wholesalePriceNum,
       wholesaleMinQtyNum,
-      totalPrice: calculateTotalPrice(),
+      selectedUnitPrice,
+      selectedPriceType,
+      totalPrice,
     };
   }, [product, quantity]);
 
@@ -121,7 +124,7 @@ export default function ApplicationCart({ product }) {
 
     try {
       // Используем уже рассчитанные данные из priceData
-      const unitPrice = priceData?.unitPriceNum || 0;
+      const unitPrice = priceData?.selectedUnitPrice || 0;
       const totalPrice = priceData?.totalPrice || 0;
 
       console.log('Данные товара для расчета цены:', {
@@ -132,9 +135,9 @@ export default function ApplicationCart({ product }) {
         quantity,
       });
 
-      // Проверяем, что цена не равна 0
-      if (unitPrice === 0) {
-        toast.error('Цена товара не указана');
+      // Проверяем, что мы действительно получили цену
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        toast.error('Цена товара не указана у продавца');
         return;
       }
 
@@ -149,7 +152,7 @@ export default function ApplicationCart({ product }) {
             quantity: quantity,
             unitPriceAtRequest: unitPrice,
             totalAtRequest: totalPrice,
-            priceType: 'retail', // Добавляем priceType согласно API
+            priceType: priceData?.selectedPriceType || 'retail',
           },
         ],
       };
