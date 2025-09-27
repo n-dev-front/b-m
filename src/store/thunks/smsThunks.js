@@ -6,7 +6,7 @@ export const sendSmsCodeThunk = createAsyncThunk(
   'sms/sendCode',
   async (phone, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.post('/sms/send', { phone });
+      const { data } = await axiosInstance.post('/send', { phone });
       return data;
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Ошибка отправки SMS кода');
@@ -19,7 +19,7 @@ export const verifySmsCodeThunk = createAsyncThunk(
   'sms/verifyCode',
   async ({ phone, code, name, password }, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.post('/sms/verify', {
+      const { data } = await axiosInstance.post('/verify', {
         phone,
         code,
         name,
@@ -37,7 +37,7 @@ export const checkSmsCodeThunk = createAsyncThunk(
   'sms/checkCode',
   async ({ phone, code }, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.post('/sms/verify-code', { phone, code });
+      const { data } = await axiosInstance.post('/verify-code', { phone, code });
       return data;
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Ошибка проверки кода');
@@ -50,7 +50,7 @@ export const updatePasswordWithSmsThunk = createAsyncThunk(
   'sms/updatePassword',
   async ({ phone, code, password }, { rejectWithValue }) => {
     try {
-      const { data } = await axiosInstance.post('/sms/update-password', {
+      const { data } = await axiosInstance.post('/update-password', {
         phone,
         code,
         password,
