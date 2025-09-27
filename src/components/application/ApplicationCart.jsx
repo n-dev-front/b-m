@@ -138,18 +138,20 @@ export default function ApplicationCart({ product }) {
         return;
       }
 
+      // Формируем данные согласно Swagger API документации
       const requestData = {
         message: message?.trim() || 'Интересует товар',
         buyerPhone: userPhone,
+        sellerId: product.ownerId,
         products: [
           {
             productId: product.id,
             quantity: quantity,
             unitPriceAtRequest: unitPrice,
             totalAtRequest: totalPrice,
+            priceType: 'retail', // Добавляем priceType согласно API
           },
         ],
-        totalAtRequest: totalPrice,
       };
 
       console.log('Отправляем данные заявки:', requestData);
@@ -163,7 +165,7 @@ export default function ApplicationCart({ product }) {
       console.error('Детали ошибки:', e);
       toast.error('Неверные данные');
     }
-  }, [dispatch, product, quantity, message, router, priceData, userPhone]);
+  }, [dispatch, product, quantity, message, router, priceData, auth, userProfile]);
 
   const getInitials = useCallback(name => {
     return name
