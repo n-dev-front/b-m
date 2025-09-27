@@ -58,6 +58,17 @@ const ProductCard = ({ product, isLoading = false }) => {
 
   if (!product) return null;
 
+  // Подготовка цены для отображения
+  const unit = Number(product.unitPrice);
+  const wholesale = Number(product.wholesalePrice);
+  const minQty = Number(product.wholesaleMinQty);
+  const displayPrice =
+    Number.isFinite(unit) && unit > 0
+      ? unit
+      : Number.isFinite(wholesale) && wholesale > 0
+        ? wholesale
+        : null;
+
   return (
     <Link
       href={`/product/${product.id}`}
@@ -116,16 +127,18 @@ const ProductCard = ({ product, isLoading = false }) => {
           </button>
         </div>
 
-        <div className={styles.price}>{product.unitPrice} сом</div>
+        <div className={styles.price}>
+          {displayPrice != null ? `${displayPrice.toLocaleString()} сом` : 'Цена по запросу'}
+        </div>
         {product.wholesaleOnly ? (
-          <div className={styles.wholesale}>Только оптом от {product.wholesaleMinQty} шт</div>
-        ) : (
-          product.wholesalePrice && (
-            <div className={styles.wholesale}>
-              Опт: {product.wholesalePrice} сом от {product.wholesaleMinQty} шт
-            </div>
-          )
-        )}
+          <div className={styles.wholesale}>
+            Только оптом{minQty ? ` от ${minQty.toLocaleString()} шт` : ''}
+          </div>
+        ) : wholesale > 0 ? (
+          <div className={styles.wholesale}>
+            Опт: {wholesale.toLocaleString()} сом{minQty ? ` от ${minQty.toLocaleString()} шт` : ''}
+          </div>
+        ) : null}
         <div className={styles.owner}>Продавец: {product.ownerName}</div>
       </div>
     </Link>

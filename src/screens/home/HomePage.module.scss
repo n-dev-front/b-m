@@ -102,7 +102,7 @@
   padding: 12px 0;
 
   @media (min-width: 1024px) {
-    display: none; // Скрываем на десктопе, там используется сайдбар
+    display: none !important; // Скрываем на десктопе, там используется сайдбар
   }
 }
 
