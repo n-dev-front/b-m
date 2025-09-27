@@ -78,30 +78,43 @@ export default function ApplicationCart({ product }) {
 
   const handleSubmit = useCallback(async () => {
     if (!product || !product.id) return;
+
+    // Валидация обязательных полей
+    if (!auth?.user?.phone) {
+      toast.error('Номер телефона не найден. Пожалуйста, войдите в систему заново.');
+      return;
+    }
+
+    if (!product?.ownerId) {
+      toast.error('Информация о продавце не найдена');
+      return;
+    }
+
     try {
-      // Формируем правильную структуру данных согласно API
+      // Формируем правильную структуру данных согласно рабочему API
+      const unitPrice = product.retailPrice || product.price || 0;
+      const totalPrice = unitPrice * quantity;
+
       const requestData = {
-        buyerPhone: auth?.user?.phone || '',
         message: message?.trim() || 'Интересует товар',
-        sellerId: product?.ownerId,
         products: [
           {
             productId: product.id,
             quantity: quantity,
-            unitPriceAtRequest: product.retailPrice || product.price || 0,
-            totalAtRequest: (product.retailPrice || product.price || 0) * quantity,
-            priceType: 'retail',
+            unitPriceAtRequest: unitPrice,
+            totalAtRequest: totalPrice,
           },
         ],
+        totalAtRequest: totalPrice,
+        buyerPhone: auth.user.phone,
       };
 
-      const createRes = await dispatch(createBuyerRequestThunk(requestData)).unwrap();
+      console.log('Отправляем данные заявки:', requestData);
 
-      const requestId = createRes?.id || createRes?.requestId || createRes?.data?.id;
-      if (!requestId) throw new Error('Не удалось создать заявку');
+      await dispatch(createBuyerRequestThunk(requestData)).unwrap();
 
       toast.success('Заявка отправлена продавцу');
-      router.push(`/request/${requestId}`);
+      router.push('/');
     } catch (e) {
       console.error(e);
       toast.error(e?.message || 'Не удалось отправить заявку');

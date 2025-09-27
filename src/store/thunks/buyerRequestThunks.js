@@ -6,9 +6,13 @@ export const createBuyerRequestThunk = createAsyncThunk(
   'buyerRequest/create',
   async (payload, { rejectWithValue }) => {
     try {
+      console.log('Отправляем запрос на создание заявки:', payload);
       const { data } = await axiosInstance.post('/buyer-request', payload);
+      console.log('Ответ сервера:', data);
       return data;
     } catch (err) {
+      console.error('Ошибка создания заявки:', err);
+      console.error('Детали ошибки:', err.response?.data);
       return rejectWithValue(err.response?.data?.message || 'Ошибка создания заявки');
     }
   },
