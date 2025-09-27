@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import Button from '@/components/ui/button/Button';
 import RHFInput from '@/components/ui/input/RHFInput';
@@ -8,6 +8,7 @@ import { ButtonSpinner } from '@/components/ui/spinner/ButtonSpinner';
 import { registerSchema } from '@/lib/loginSchema';
 import RHFProvider from '@/provider/FormProvider';
 import { registerThunk } from '@/store/thunks/authThunks';
+import { sendSmsCodeThunk, verifySmsCodeThunk } from '@/store/thunks/smsThunks';
 import { zodResolver } from '@/utils/zodResolver';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -15,15 +16,19 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 
 import styles from './RegisterForm.module.scss';
 
 export default function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const dispatch = useDispatch();
   const router = useRouter();
+
+  const { sms } = useSelector(state => state);
 
   const methods = useForm({
     resolver: zodResolver(registerSchema),
@@ -32,8 +37,28 @@ export default function RegisterForm() {
       name: '',
       phone: '',
       password: '',
+      code: '',
     },
   });
+
+  const { watch, setValue } = methods;
+  const phoneValue = watch('phone');
+
+  // Таймер для повторной отправки кода
+  useEffect(() => {
+    if (secondsLeft > 0) {
+      const timer = setTimeout(() => setSecondsLeft(secondsLeft - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [secondsLeft]);
+
+  // Синхронизация с Redux состоянием
+  useEffect(() => {
+    if (sms.codeSent) {
+      setCodeSent(true);
+      setSecondsLeft(60);
+    }
+  }, [sms.codeSent]);
 
   useEffect(() => {
     if (showSkeleton) {
@@ -42,21 +67,56 @@ export default function RegisterForm() {
     }
   }, [showSkeleton]);
 
+  // Отправка SMS кода
+  const handleSendCode = useCallback(async () => {
+    if (!phoneValue || !/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/.test(phoneValue)) {
+      toast.error('Введите корректный номер телефона');
+      return;
+    }
+
+    try {
+      const cleanPhone = phoneValue.replace(/\s/g, '');
+      await dispatch(sendSmsCodeThunk(cleanPhone)).unwrap();
+      toast.success('Код отправлен на ваш номер');
+    } catch (error) {
+      toast.error(error.message || 'Ошибка отправки кода');
+    }
+  }, [phoneValue, dispatch]);
+
   const onSubmit = async (data, event) => {
     // Предотвращаем обновление страницы
     if (event) {
       event.preventDefault();
     }
 
+    // Проверяем, что код отправлен и введен
+    if (!codeSent) {
+      toast.error('Сначала отправьте код подтверждения');
+      return;
+    }
+
+    if (!data.code || data.code.length < 4) {
+      toast.error('Введите код из SMS');
+      return;
+    }
+
     setIsLoading(true);
     try {
       // Очищаем номер телефона от пробелов
-      const cleanedData = {
-        ...data,
-        phone: data.phone.replace(/\s/g, ''),
-      };
+      const cleanPhone = data.phone.replace(/\s/g, '');
 
-      await dispatch(registerThunk(cleanedData)).unwrap();
+      // Сначала верифицируем код
+      await dispatch(
+        verifySmsCodeThunk({
+          phone: cleanPhone,
+          code: data.code,
+          userData: {
+            name: data.name,
+            password: data.password,
+          },
+        }),
+      ).unwrap();
+
       toast.success('Регистрация успешна!');
       router.replace('/', { scroll: false });
     } catch (error) {
@@ -88,7 +148,38 @@ export default function RegisterForm() {
           <form onSubmit={methods.handleSubmit(onSubmit)} className={styles.form}>
             <RHFInput name="name" placeholder="Ваше имя" type="text" />
 
-            <RHFInput name="phone" placeholder="Номер телефона" type="tel" />
+            <div className={styles.phoneField}>
+              <RHFInput name="phone" placeholder="+996 XXX XXX XXX" type="tel" />
+              <button
+                type="button"
+                className={styles.sendCodeBtn}
+                onClick={handleSendCode}
+                disabled={
+                  !phoneValue ||
+                  !/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/.test(phoneValue) ||
+                  secondsLeft > 0 ||
+                  sms.isLoading
+                }
+              >
+                {sms.isLoading ? (
+                  <ButtonSpinner />
+                ) : secondsLeft > 0 ? (
+                  `Повторно (${secondsLeft}s)`
+                ) : (
+                  'Отправить код'
+                )}
+              </button>
+            </div>
+
+            {codeSent && (
+              <RHFInput
+                name="code"
+                placeholder="Код из SMS"
+                type="text"
+                inputMode="numeric"
+                maxLength="6"
+              />
+            )}
 
             <RHFInput name="password" placeholder="Пароль" type="password" />
 

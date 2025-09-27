@@ -10,6 +10,7 @@ import userProfileSlice from './pofileSlice/userProfileSlice';
 import productSlice from './productSlice/productSlice';
 import registerSlice from './registerSlice/registerSlice';
 import sellerSlice from './sellerSlice/sellerSlice';
+import smsSlice from './smsSlice/smsSlice';
 import subscriptionsSlice from './subscriptionsSlice/subscriptionsSlice';
 
 const rootReducer = combineReducers({
@@ -22,6 +23,7 @@ const rootReducer = combineReducers({
   [addProductFormSlice.name]: addProductFormSlice.reducer,
   [subscriptionsSlice.name]: subscriptionsSlice.reducer,
   [buyerRequestSlice.name]: buyerRequestSlice.reducer,
+  [smsSlice.name]: smsSlice.reducer,
 });
 
 const persistConfig = {
@@ -34,6 +36,7 @@ const persistConfig = {
     favoritesSlice.name,
     subscriptionsSlice.name,
     buyerRequestSlice.name,
+    smsSlice.name,
   ],
   debug: process.env.NODE_ENV === 'development',
   blackList: [], // если нужно исключить какие-то редьюсеры из персистирования
