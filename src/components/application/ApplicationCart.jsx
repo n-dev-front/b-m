@@ -2,10 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 
-import {
-  createBuyerRequestThunk,
-  addProductToBuyerRequestThunk,
-} from '@/store/thunks/buyerRequestThunks';
+import { createBuyerRequestThunk } from '@/store/thunks/buyerRequestThunks';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -82,31 +79,29 @@ export default function ApplicationCart({ product }) {
   const handleSubmit = useCallback(async () => {
     if (!product || !product.id) return;
     try {
-      const createRes = await dispatch(
-        createBuyerRequestThunk({
-          sellerId: product?.ownerId,
-          message: message?.trim() || '',
-          buyerPhone: auth?.user?.phone || undefined,
-        }),
-      ).unwrap();
-      const requestId =
-        createRes?.id || createRes?.requestId || createRes?.data?.id || createRes?.requests?.id;
-      const sellerIdFromRes = createRes?.requests?.sellerId || createRes?.sellerId;
+      // Формируем правильную структуру данных согласно API
+      const requestData = {
+        buyerPhone: auth?.user?.phone || '',
+        message: message?.trim() || 'Интересует товар',
+        sellerId: product?.ownerId,
+        products: [
+          {
+            productId: product.id,
+            quantity: quantity,
+            unitPriceAtRequest: product.retailPrice || product.price || 0,
+            totalAtRequest: (product.retailPrice || product.price || 0) * quantity,
+            priceType: 'retail',
+          },
+        ],
+      };
+
+      const createRes = await dispatch(createBuyerRequestThunk(requestData)).unwrap();
+
+      const requestId = createRes?.id || createRes?.requestId || createRes?.data?.id;
       if (!requestId) throw new Error('Не удалось создать заявку');
 
-      const addRes = await dispatch(
-        addProductToBuyerRequestThunk({
-          requestId,
-          product: { productId: product.id, quantity },
-        }),
-      ).unwrap();
-
       toast.success('Заявка отправлена продавцу');
-      if (sellerIdFromRes && product?.id) {
-        router.push(`/request/${sellerIdFromRes}/${product.id}`);
-      } else {
-        router.push(`/request/${requestId}`);
-      }
+      router.push(`/request/${requestId}`);
     } catch (e) {
       console.error(e);
       toast.error(e?.message || 'Не удалось отправить заявку');
