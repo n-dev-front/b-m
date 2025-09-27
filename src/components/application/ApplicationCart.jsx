@@ -120,9 +120,23 @@ export default function ApplicationCart({ product }) {
     }
 
     try {
-      // Формируем правильную структуру данных согласно API документации
-      const unitPrice = product.retailPrice || product.price || 0;
-      const totalPrice = unitPrice * quantity;
+      // Используем уже рассчитанные данные из priceData
+      const unitPrice = priceData?.unitPriceNum || 0;
+      const totalPrice = priceData?.totalPrice || 0;
+
+      console.log('Данные товара для расчета цены:', {
+        productId: product.id,
+        priceData,
+        unitPrice,
+        totalPrice,
+        quantity,
+      });
+
+      // Проверяем, что цена не равна 0
+      if (unitPrice === 0) {
+        toast.error('Цена товара не указана');
+        return;
+      }
 
       const requestData = {
         message: message?.trim() || 'Интересует товар',
@@ -149,7 +163,7 @@ export default function ApplicationCart({ product }) {
       console.error('Детали ошибки:', e);
       toast.error('Неверные данные');
     }
-  }, [dispatch, product, quantity, message, router]);
+  }, [dispatch, product, quantity, message, router, priceData, userPhone]);
 
   const getInitials = useCallback(name => {
     return name
