@@ -79,8 +79,21 @@ export default function ApplicationCart({ product }) {
   const handleSubmit = useCallback(async () => {
     if (!product || !product.id) return;
 
+    // Отладочная информация
+    console.log('Auth данные:', auth);
+    console.log('User данные:', auth?.user);
+    console.log('Phone:', auth?.user?.phone);
+
     // Валидация обязательных полей
-    if (!auth?.user?.phone) {
+    const userPhone = auth?.user?.phone || auth?.phone;
+
+    if (!userPhone) {
+      console.error('Номер телефона отсутствует:', {
+        auth: auth,
+        user: auth?.user,
+        phone: auth?.user?.phone,
+        authPhone: auth?.phone,
+      });
       toast.error('Номер телефона не найден. Пожалуйста, войдите в систему заново.');
       return;
     }
@@ -106,7 +119,7 @@ export default function ApplicationCart({ product }) {
           },
         ],
         totalAtRequest: totalPrice,
-        buyerPhone: auth.user.phone,
+        buyerPhone: userPhone,
       };
 
       console.log('Отправляем данные заявки:', requestData);
